@@ -1,0 +1,202 @@
+// The library (/): the book you're reading on a band in its cover's colour, then your added books and the free books,
+// and a tab with every highlight.
+import { useState, type CSSProperties } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { SEEDS } from '../books/catalog'
+import { Cover } from '../components/Cover'
+import { Icon } from '../components/Icon'
+import { Logo } from '../components/Logo'
+import { coverColors } from '../domain/cover'
+import { duration, percent } from '../domain/format'
+import { dirOf } from '../domain/text'
+import type { BookMeta, Position } from '../domain/types'
+import { dropFromCache } from '../state/books'
+import { removeUpload, useUploads } from '../state/library'
+import { useStore } from '../state/persisted'
+import { forgetBook, highlightsStore, positionsStore, prefsStore } from '../state/reading'
+import { toast } from '../state/toast'
+import { ImportSheet } from './ImportSheet'
+
+export default function LibraryPage() {
+  const { books: uploads } = useUploads()
+  const positions = useStore(positionsStore)
+  const prefs = useStore(prefsStore)
+  const [tab, setTab] = useState<'books' | 'highlights'>('books')
+  const [importing, setImporting] = useState(false)
+  const all = [...uploads, ...SEEDS]
+  const current = all.find((b) => b.id === prefs.last) ?? SEEDS[0]
+
+  const mine = (
+    <section aria-labelledby="mine-h">
+      <h2 className="shelf-title" id="mine-h">أضفتها أنت</h2>
+      <p className="shelf-note">
+        {uploads.length ? 'ملفات EPUB أو Markdown محفوظة على هذا الجهاز.' : 'افتح ملف EPUB أو Markdown واقرأه هنا كتابًا.'}
+      </p>
+      <div className="shelf">
+        {uploads.map((b) => (
+          <BookCard key={b.id} book={b} pos={positions[b.id]} />
+        ))}
+        <button type="button" className="add-tile" onClick={() => setImporting(true)}>
+          <Icon name="plus" size={30} />
+          أضف ملف EPUB أو Markdown
+        </button>
+      </div>
+    </section>
+  )
+
+  return (
+    <div className="library">
+      <header className="topbar">
+        <div className="brand">
+          <Logo />
+          صفحة
+        </div>
+        <button type="button" className="add-btn" onClick={() => setImporting(true)}>
+          <Icon name="plus" size={18} />
+          أضف كتابًا
+        </button>
+      </header>
+
+      <Hero book={current} pos={positions[current.id]} />
+
+      <main className="wrap">
+        <div className="tabs" role="tablist" aria-label="عرض المكتبة">
+          <button role="tab" type="button" aria-selected={tab === 'books'} onClick={() => setTab('books')}>
+            الكتب
+          </button>
+          <button role="tab" type="button" aria-selected={tab === 'highlights'} onClick={() => setTab('highlights')}>
+            التمييزات
+          </button>
+        </div>
+
+        {tab === 'books' ? (
+          <div role="tabpanel">
+            {uploads.length > 0 && mine}
+            <section aria-labelledby="free-h">
+              <h2 className="shelf-title" id="free-h">كتب مجانية</h2>
+              <p className="shelf-note">من كتب التراث العربي، متاحة للجميع.</p>
+              <div className="shelf">
+                {SEEDS.map((b) => (
+                  <BookCard key={b.id} book={b} pos={positions[b.id]} />
+                ))}
+              </div>
+            </section>
+            {uploads.length === 0 && mine}
+          </div>
+        ) : (
+          <div role="tabpanel">
+            <Highlights books={all} />
+          </div>
+        )}
+
+        <p className="foot">
+          الكتب المجانية هنا مختارات منها إلى أن تُضاف نصوصها الكاملة. والكتب التي تضيفها تُقرأ في هذا المتصفح وتبقى على
+          جهازك، ولا تُرفع إلى أي مكان.
+        </p>
+      </main>
+      {importing && <ImportSheet onClose={() => setImporting(false)} />}
+    </div>
+  )
+}
+
+function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
+  const [cloth, ink] = book.colors ?? coverColors(book.title)
+  const dir = dirOf(book.lang)
+  return (
+    <section className="hero" style={{ '--cloth': cloth, '--letter': ink } as CSSProperties} aria-labelledby="hero-title">
+      <div className="hero-in">
+        <Cover book={book} />
+        <div className="hero-text">
+          <small>{pos ? 'تابع القراءة' : 'ابدأ من هنا'}</small>
+          <h1 id="hero-title" dir={dir} lang={book.lang}>
+            {book.title}
+          </h1>
+          <div className="hero-author">{book.author}</div>
+          {pos?.snip ? (
+            <q dir={dir} lang={book.lang}>
+              {pos.snip}…
+            </q>
+          ) : (
+            book.blurb && <p className="hero-blurb">{book.blurb}</p>
+          )}
+          {pos && (
+            <>
+              <div className="meter">
+                <span>
+                  <i style={{ inlineSize: `${(pos.pct * 100).toFixed(1)}%` }} />
+                </span>
+                {percent(pos.pct)}
+              </div>
+              <div className="hero-where">
+                {pos.chTitle} · {duration(pos.left)} حتى نهاية الفصل
+              </div>
+            </>
+          )}
+        </div>
+        <div className="hero-act">
+          <Link className="go" to={`/read/${book.id}`}>
+            {pos ? 'تابع القراءة' : 'ابدأ القراءة'}
+          </Link>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
+  const state = !pos ? 'جديد' : pos.pct >= 0.995 ? 'انتهيت' : percent(pos.pct)
+  const remove = async () => {
+    await removeUpload(book.id)
+    dropFromCache(book.id)
+    forgetBook(book.id)
+    toast('حُذف الكتاب من هذا الجهاز')
+  }
+  return (
+    <div className="book">
+      <Link className="book-link" to={`/read/${book.id}`} aria-label={`${book.title}، ${book.author}، ${state}`}>
+        <Cover book={book} />
+        <b dir="auto">{book.title}</b>
+      </Link>
+      <div className="book-state">
+        <span>
+          <i style={{ inlineSize: pos ? `${(pos.pct * 100).toFixed(1)}%` : 0 }} />
+        </span>
+        {state}
+      </div>
+      {book.source === 'upload' && (
+        <button type="button" className="remove" onClick={remove}>
+          حذف
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Highlights({ books }: { books: BookMeta[] }) {
+  const highlights = useStore(highlightsStore)
+  const navigate = useNavigate()
+  const shown = highlights.filter((h) => books.some((b) => b.id === h.book)).sort((a, b) => b.at - a.at)
+  if (!shown.length) return <p className="empty">لا تمييزات بعد. حدّد نصًّا أثناء القراءة، ثم اختر لونًا.</p>
+  return (
+    <div className="hl-list">
+      {shown.map((h) => {
+        const book = books.find((b) => b.id === h.book)!
+        return (
+          <article key={h.id} className="hl-card">
+            <p dir={dirOf(book.lang)} lang={book.lang}>
+              <mark className={h.c}>{h.text}</mark>
+            </p>
+            <div className="hl-src">
+              <span dir="auto">
+                {book.title} · {h.chTitle}
+              </span>
+              <button type="button" onClick={() => navigate(`/read/${book.id}?ch=${h.ch}&off=${h.s}`)}>
+                افتح
+              </button>
+            </div>
+          </article>
+        )
+      })}
+    </div>
+  )
+}

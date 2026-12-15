@@ -1,0 +1,44 @@
+/* Design tokens. The app's chrome follows the phone's light or dark setting; the reading page has its own paper
+   colours (reader.css). Name colours by what they are for. */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --ink: #1c1b1a;
+  --muted: #67635b;
+  --line: #e6e2da;
+  --chip: #f3f1ec;
+  --accent: #0f5a52;
+  --on-accent: #ffffff;
+  --error: #a8432b;
+  --scrim: rgba(20, 18, 15, 0.45);
+
+  /* Highlight colours: the same on every paper, text on them stays dark */
+  --hl-y: #f7e27a;
+  --hl-g: #b7e3b0;
+  --hl-b: #b7d7f5;
+  --hl-p: #f5c1d6;
+  --on-hl: #1c1b1a;
+  --ribbon: #c4453a;
+
+  /* Fonts: Plex for the app, Naskh for headings that should feel like a book. Reading faces are in reading.ts. */
+  --ui: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --bookish: 'Noto Naskh Arabic', 'Amiri', serif;
+  --logo: 'Amiri', serif;
+
+  --radius: 16px;
+  --page-max: 1120px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131313;
+    --ink: #ece9e3;
+    --muted: #a7a298;
+    --line: #2d2b28;
+    --chip: #22211f;
+    --accent: #73cbbd;
+    --on-accent: #0b1f1c;
+    --error: #ff9b80;
+    --scrim: rgba(0, 0, 0, 0.6);
+  }
+}

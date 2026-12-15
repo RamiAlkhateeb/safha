@@ -1,0 +1,576 @@
+/* The reading page. Its colours come from the paper (data-paper), not from the phone's theme, and the sheets opened
+   over it take the same paper. Book typography: one face, first-line indents, justified text, verse set in two halves. */
+.reader {
+  position: fixed;
+  inset: 0;
+  background: var(--pg);
+  color: var(--tx);
+  z-index: 5;
+  overflow: hidden;
+  --sheet-bg: var(--panel);
+  --sheet-ink: var(--tx);
+  --sheet-line: var(--rl);
+}
+.reader[data-paper='white'] {
+  --pg: #ffffff;
+  --tx: #1d1c1a;
+  --dim: #77726a;
+  --rl: #e8e4dc;
+  --panel: #ffffff;
+  color-scheme: light;
+}
+.reader[data-paper='ivory'] {
+  --pg: #f6efdf;
+  --tx: #3f3226;
+  --dim: #7d6b57;
+  --rl: #e4d8bf;
+  --panel: #fbf6ea;
+  color-scheme: light;
+}
+.reader[data-paper='grey'] {
+  --pg: #3a3a3c;
+  --tx: #e6e2da;
+  --dim: #b0aba2;
+  --rl: #55555a;
+  --panel: #2e2e30;
+  color-scheme: dark;
+}
+.reader[data-paper='black'] {
+  --pg: #000000;
+  --tx: #c4beb3;
+  --dim: #8a847b;
+  --rl: #2a2a2a;
+  --panel: #141414;
+  color-scheme: dark;
+}
+.reader .sheet {
+  --muted: var(--dim);
+  --line: var(--rl);
+}
+
+.runhead,
+.status {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 20px;
+  color: var(--dim);
+  font-size: 13px;
+  pointer-events: none;
+}
+.runhead {
+  inset-block-start: 0;
+  block-size: 44px;
+  justify-content: center;
+}
+.runhead span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.status {
+  inset-block-end: 0;
+  block-size: 44px;
+  justify-content: space-between;
+}
+.status button {
+  pointer-events: auto;
+  min-block-size: 40px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+/* The text area: margins at the sides, and on a wide screen no wider than a comfortable spread */
+.stage {
+  position: absolute;
+  inset-block: 44px;
+  inset-inline: max(var(--m), calc((100% - 1160px) / 2));
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  outline: none;
+}
+.flow {
+  block-size: 100%;
+  font-family: var(--face);
+  font-size: var(--fs);
+  line-height: var(--lh);
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  column-fill: auto;
+  will-change: transform;
+}
+.flow.anim {
+  transition: transform 0.26s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.flow.justify p {
+  text-align: justify;
+}
+.flow p {
+  margin: 0;
+  text-indent: 1.5em;
+  orphans: 2;
+  widows: 2;
+  text-wrap: pretty;
+}
+.flow :is(h1, h2, h3, h4, blockquote, ul, ol, hr, figure, pre, table, .chap, .poem) + p,
+.flow p:first-child {
+  text-indent: 0;
+}
+.flow h1,
+.flow h2,
+.flow h3,
+.flow h4 {
+  font-weight: 700;
+  line-height: 1.4;
+  break-after: avoid;
+  margin: 1.3em 0 0.6em;
+}
+.flow h1 {
+  font-size: 1.45em;
+}
+.flow h2 {
+  font-size: 1.28em;
+}
+.flow h3 {
+  font-size: 1.12em;
+}
+.flow blockquote {
+  margin: 1em 1.5em;
+  color: var(--tx);
+  opacity: 0.85;
+}
+.flow[dir='ltr'] blockquote {
+  font-style: italic;
+}
+.flow ul,
+.flow ol {
+  margin: 0.8em 0;
+  padding-inline-start: 1.5em;
+}
+.flow img {
+  max-inline-size: 100%;
+  max-block-size: calc(var(--page-h, 80vh) - 2em);
+  display: block;
+  margin: 1em auto;
+  break-inside: avoid;
+}
+.flow pre {
+  white-space: pre-wrap;
+  font-size: 0.85em;
+  break-inside: avoid;
+}
+.flow table {
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+.flow td,
+.flow th {
+  border: 1px solid var(--rl);
+  padding: 4px 8px;
+}
+.flow a {
+  color: inherit;
+}
+.flow hr {
+  border: 0;
+  text-align: center;
+  margin: 1.2em 0;
+}
+.flow hr::after {
+  content: '* * *';
+  color: var(--dim);
+}
+.reader[data-paper='black'] .flow img {
+  filter: brightness(0.8);
+}
+
+/* A chapter opens a third of the way down, as in a printed book */
+.chap {
+  margin: 16% 0 1.8em;
+  text-align: center;
+  break-after: avoid;
+}
+.chap div {
+  font-size: 1.4em;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.flow[dir='ltr'] .chap + p::first-letter {
+  float: inline-start;
+  font-size: 3.1em;
+  line-height: 0.9;
+  padding: 0.06em 0.08em 0 0;
+  font-weight: 600;
+}
+
+/* Verse: the first half (sadr) at the start of the line, the second (ajuz) at the end; side by side, each centred in its half, when there is room */
+.poem {
+  margin: 0.6em 0 1em;
+  container-type: inline-size;
+}
+.flow .poem p.bayt {
+  text-indent: 0;
+  text-align: start;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 1.5em;
+  margin-block-end: 0.5em;
+  break-inside: avoid;
+}
+.poem .sadr,
+.poem .ajuz {
+  flex: 0 1 auto;
+}
+.poem .ajuz {
+  margin-inline-start: auto;
+}
+@container (min-width: 520px) {
+  .flow .poem p.bayt {
+    flex-wrap: nowrap;
+  }
+  .poem .sadr,
+  .poem .ajuz {
+    flex: 0 0 47%;
+    text-align: center;
+  }
+}
+
+.flow mark {
+  color: var(--on-hl);
+}
+.endnote {
+  break-before: column;
+  text-align: center;
+  padding-block-start: 30%;
+  text-indent: 0;
+  font-family: var(--ui);
+  font-size: 0.85em;
+  color: var(--dim);
+}
+.endnote b {
+  display: block;
+  font: 700 1.5em/1.4 var(--face);
+  color: var(--tx);
+  margin-block-end: 0.5em;
+}
+
+/* Scroll mode: one long page */
+.reader.scroll .stage {
+  overflow-y: auto;
+  touch-action: auto;
+}
+.reader.scroll .flow {
+  block-size: auto;
+  padding-block-end: 30vh;
+}
+
+.ribbon {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 22px;
+  inline-size: 20px;
+  block-size: 38px;
+  background: var(--ribbon);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  z-index: 2;
+}
+
+/* ---------- the bars, shown by a tap in the middle ---------- */
+.chrome-top,
+.chrome-bot {
+  position: absolute;
+  inset-inline: 0;
+  background: var(--panel);
+  color: var(--tx);
+  z-index: 3;
+  transition:
+    transform 0.2s,
+    opacity 0.2s;
+}
+.chrome-top {
+  inset-block-start: 0;
+  border-block-end: 1px solid var(--rl);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+}
+.chrome-title {
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+  font-size: 15px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.reader .icon-btn[aria-pressed='true'] {
+  color: var(--ribbon);
+}
+.chrome-bot {
+  inset-block-end: 0;
+  border-block-start: 1px solid var(--rl);
+  padding: 10px 16px 12px;
+  display: grid;
+  gap: 4px;
+}
+.chrome-bot .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.chrome-bot .row b {
+  color: var(--tx);
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chrome-bot input[type='range'] {
+  flex: 1;
+  accent-color: var(--tx);
+  block-size: 32px;
+}
+.grow {
+  flex: 1;
+}
+.reader:not(.chrome) .chrome-top {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+.reader:not(.chrome) .chrome-bot {
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- the bar over selected text, docked above the status line, clear of the phone's own menu ---------- */
+.selbar {
+  position: absolute;
+  inset-inline: 12px;
+  inset-block-end: 52px;
+  margin-inline: auto;
+  max-inline-size: 420px;
+  background: var(--panel);
+  border: 1px solid var(--rl);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  z-index: 4;
+}
+.dot {
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--rl);
+  flex: none;
+}
+.dot.y {
+  background: var(--hl-y);
+}
+.dot.g {
+  background: var(--hl-g);
+}
+.dot.b {
+  background: var(--hl-b);
+}
+.dot.p {
+  background: var(--hl-p);
+}
+.dot[aria-pressed='true'] {
+  outline: 2px solid var(--tx);
+  outline-offset: 2px;
+}
+.text-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 40px;
+  padding-inline: 10px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* ---------- sheets over the page ---------- */
+.group {
+  padding-block: 12px;
+  border-block-start: 1px solid var(--rl);
+}
+.sheet-head + .group {
+  border-block-start: 0;
+}
+.group-label {
+  display: block;
+  font-size: 13px;
+  color: var(--dim);
+  margin-block-end: 8px;
+  font-weight: 500;
+}
+.options {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.options button:not(.dot) {
+  flex: 1 1 0;
+  min-block-size: 48px;
+  border-radius: 12px;
+  border: 1.5px solid var(--rl);
+  padding: 4px 8px;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  font-size: 14px;
+}
+.options button[aria-pressed='true']:not(.dot) {
+  border: 2px solid var(--tx);
+}
+.face {
+  font-size: 22px;
+  line-height: 1.3;
+}
+.option-name {
+  font-size: 12px;
+  color: var(--dim);
+}
+.papers button {
+  min-block-size: 56px;
+  font-weight: 600;
+}
+.papers button[data-v='white'] {
+  background: #ffffff;
+  color: #1d1c1a;
+  border-color: #d8d4cc;
+}
+.papers button[data-v='ivory'] {
+  background: #f6efdf;
+  color: #3f3226;
+  border-color: #e0d3b6;
+}
+.papers button[data-v='grey'] {
+  background: #3a3a3c;
+  color: #e6e2da;
+  border-color: #3a3a3c;
+}
+.papers button[data-v='black'] {
+  background: #000000;
+  color: #c4beb3;
+  border-color: #000000;
+}
+.papers button[aria-pressed='true'] {
+  outline: 2px solid var(--tx);
+  outline-offset: 2px;
+}
+.sizer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sizer button {
+  inline-size: 52px;
+  block-size: 48px;
+  border-radius: 12px;
+  border: 1.5px solid var(--rl);
+  font-family: var(--bookish);
+}
+.steps {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-inline: 4px;
+}
+.steps i {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--rl);
+}
+.steps i.on {
+  background: var(--tx);
+  transform: scale(1.4);
+}
+.lines {
+  display: flex;
+  flex-direction: column;
+  inline-size: 22px;
+}
+.lines i {
+  block-size: 2px;
+  background: currentColor;
+  border-radius: 2px;
+}
+.seg-tabs {
+  display: flex;
+  border: 1.5px solid var(--rl);
+  border-radius: 14px;
+  padding: 4px;
+  gap: 4px;
+  margin-block: 4px 8px;
+}
+.seg-tabs button {
+  flex: 1;
+  min-block-size: 40px;
+  border-radius: 10px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.seg-tabs button[aria-selected='true'] {
+  background: var(--tx);
+  color: var(--panel);
+}
+.toc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.toc li button {
+  inline-size: 100%;
+  text-align: start;
+  min-block-size: 52px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--rl);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+.toc li button[aria-current='true'] {
+  font-weight: 700;
+}
+.toc-text {
+  font-family: var(--face);
+  font-size: 17px;
+}
+.toc-text.quote {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.toc-meta {
+  font-size: 13px;
+  color: var(--dim);
+  flex: none;
+  max-inline-size: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toc-empty {
+  padding-block: 18px;
+  color: var(--dim);
+}
+.quote-block {
+  font: 19px/1.9 var(--face);
+  margin: 4px 0 8px;
+}

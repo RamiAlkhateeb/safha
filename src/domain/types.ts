@@ -1,0 +1,90 @@
+// The app's data, in one place. Everything saved in the browser (localStorage, IndexedDB) has one of these shapes.
+
+export type Dir = 'rtl' | 'ltr'
+
+export interface Chapter {
+  title: string
+  /** Sanitised HTML (see src/import/sanitize.ts): never raw publisher markup */
+  html: string
+  words: number
+}
+
+/** What the library needs to show a book without opening it */
+export interface BookMeta {
+  id: string
+  title: string
+  author: string
+  /** BCP 47 language of the text, e.g. "ar"; decides the reading direction */
+  lang: string
+  source: 'seed' | 'upload'
+  /** Colours of a generated cloth cover: [cloth, lettering] */
+  colors?: [string, string]
+  /** A cover picture (data: URL) taken from an uploaded EPUB */
+  cover?: string | null
+  /** One line under the title (seed books) */
+  blurb?: string
+  /** True for the seed books that hold selections only, until their full verified text is added */
+  excerpt?: boolean
+  added?: number
+}
+
+export interface Book extends BookMeta {
+  chapters: Chapter[]
+}
+
+/** Where a reader stopped: saved as a character offset inside the chapter, so a new font size can't lose the place */
+export interface Position {
+  ch: number
+  off: number
+  /** Whole-book progress, 0..1 */
+  pct: number
+  chTitle: string
+  /** Minutes left in the chapter at the reader's pace */
+  left: number
+  /** The first words of the page, shown on the library's "continue" card */
+  snip: string
+  at: number
+}
+
+export type HighlightColor = 'y' | 'g' | 'b' | 'p'
+
+export interface Highlight {
+  id: string
+  book: string
+  ch: number
+  chTitle: string
+  /** Start and end as character offsets in the chapter's text */
+  s: number
+  e: number
+  text: string
+  c: HighlightColor
+  at: number
+}
+
+export interface Bookmark {
+  id: string
+  book: string
+  ch: number
+  chTitle: string
+  off: number
+  text: string
+  at: number
+}
+
+export type Paper = 'white' | 'ivory' | 'grey' | 'black'
+export type LayoutMode = 'pages' | 'scroll'
+
+export interface Settings {
+  /** Index into TEXT_SIZES */
+  size: number
+  /** Index into FACES */
+  face: number
+  /** Index into LINE_HEIGHTS */
+  lh: number
+  /** Index into MARGINS */
+  margin: number
+  /** null follows the phone: white by day, black at night */
+  paper: Paper | null
+  justify: boolean
+  mode: LayoutMode
+}

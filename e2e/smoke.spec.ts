@@ -1,0 +1,109 @@
+import { expect, test, type Page } from '@playwright/test'
+import JSZip from 'jszip'
+
+const pageInChapter = (page: Page) => page.locator('.chrome-bot input[type="range"]').inputValue()
+
+test('the library is in Arabic and right-to-left', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
+  await expect(page.getByRole('heading', { name: 'كتب مجانية' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /كليلة ودمنة/ }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'أضف كتابًا' })).toBeVisible()
+})
+
+test('a book opens, turns its pages the Arabic way and keeps the place', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('link', { name: 'ابدأ القراءة' }).click()
+  await expect(page.locator('.chap')).toHaveText('باب الأسد والثور')
+  expect(await pageInChapter(page)).toBe('1')
+  // the next page of an Arabic book is on the left
+  await page.mouse.click(20, 420)
+  await expect.poll(() => pageInChapter(page)).toBe('2')
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => pageInChapter(page)).toBe('1')
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(() => pageInChapter(page)).toBe('2')
+
+  // a bigger text size keeps the first word of the page on screen
+  const first = await page.evaluate(() => JSON.parse(localStorage.getItem('safha:positions:v1')!).kalila.off as number)
+  await page.mouse.click(195, 420)
+  await page.getByRole('button', { name: 'إعدادات النص والصفحة' }).click()
+  await page.getByRole('button', { name: 'تكبير النص' }).click()
+  await page.getByRole('button', { name: 'تكبير النص' }).click()
+  await page.keyboard.press('Escape')
+  const shown = await page.evaluate((off) => {
+    const flow = document.querySelector('.flow')!
+    const walker = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT)
+    let acc = 0
+    for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+      if (acc + n.data.length > off) {
+        const r = document.createRange()
+        r.setStart(n, off - acc)
+        r.setEnd(n, off - acc + 1)
+        const rect = r.getBoundingClientRect()
+        return rect.left >= 0 && rect.right <= innerWidth
+      }
+      acc += n.data.length
+    }
+    return false
+  }, first)
+  expect(shown).toBe(true)
+
+  // back in the library the book is on the "continue" card
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('تابع القراءة').first()).toBeVisible()
+})
+
+test('selected text can be highlighted and is listed', async ({ page }) => {
+  await page.goto('./read/mutanabbi')
+  await expect(page.locator('.bayt').first()).toBeVisible()
+  await page.evaluate(() => {
+    const span = document.querySelector('.bayt .sadr')!
+    const r = document.createRange()
+    r.selectNodeContents(span)
+    getSelection()!.removeAllRanges()
+    getSelection()!.addRange(r)
+  })
+  await page.getByRole('button', { name: 'تمييز بالأصفر' }).click()
+  await expect(page.locator('.flow mark.y')).toHaveText('على قدرِ أهلِ العزمِ تأتي العزائمُ')
+  await page.goto('./')
+  await page.getByRole('tab', { name: 'التمييزات' }).click()
+  await expect(page.locator('.hl-card mark')).toHaveText('على قدرِ أهلِ العزمِ تأتي العزائمُ')
+})
+
+test('a Markdown file becomes a book', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أضف كتابًا' }).click()
+  await page.getByRole('button', { name: 'جرّب ملف Markdown تجريبيًّا' }).click()
+  await expect(page.locator('.chrome-title')).toHaveText('عادات صغيرة للقراءة')
+  await page.goto('./')
+  await expect(page.getByRole('heading', { name: 'أضفتها أنت' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /عادات صغيرة للقراءة/ }).first()).toBeVisible()
+})
+
+test('an EPUB becomes a book, and a PDF is explained', async ({ page }) => {
+  const zip = new JSZip()
+  zip.file('mimetype', 'application/epub+zip')
+  zip.file('META-INF/container.xml', '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
+  zip.file('content.opf', '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>كتاب تجربة</dc:title><dc:language>ar</dc:language></metadata><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>')
+  zip.file('a.xhtml', `<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><body><h1>البداية</h1><p>${'نص تجريبي طويل. '.repeat(400)}</p></body></html>`)
+  const buffer = Buffer.from(await zip.generateAsync({ type: 'uint8array' }))
+
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أضف كتابًا' }).click()
+  await page.locator('input[type="file"]').setInputFiles({ name: 'book.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7') })
+  await expect(page.getByRole('alert')).toContainText('PDF')
+  await page.locator('input[type="file"]').setInputFiles({ name: 'test.epub', mimeType: 'application/epub+zip', buffer })
+  await expect(page.locator('.chrome-title')).toHaveText('كتاب تجربة')
+  await page.mouse.click(195, 420)
+  await expect.poll(async () => Number(await page.locator('.chrome-bot input[type="range"]').getAttribute('max'))).toBeGreaterThan(2)
+})
+
+test('a laptop shows two pages side by side', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('./read/kalila')
+  await expect(page.locator('.chap')).toBeVisible()
+  await expect(page.locator('.flow')).toHaveCSS('column-count', '2')
+})

@@ -1,0 +1,58 @@
+# Safha (صفحة)
+
+A book reader for the phone, in Arabic. It opens with a small shelf of free classical Arabic books, and lets you add your own EPUB or Markdown file, which it turns into a book you read page by page, like an e-reader.
+
+No accounts and no server: books you add, your place in each book, your highlights and bookmarks stay in your browser (IndexedDB and localStorage).
+
+## What it does
+
+- **Library**: the free books, the books you added, and a "continue reading" band for the last book you opened. A second tab lists every highlight across books.
+- **Reader**: real pages (CSS columns), turned by a tap on the page edge, a swipe, or the arrow keys, the Arabic way (the next page is to the left). Two pages side by side on a wide screen. A scroll mode is in the text settings.
+- **Text settings**: size, three Arabic typefaces (Noto Naskh, Amiri, IBM Plex Sans Arabic), paper colour (white, ivory, grey, black), line spacing, margins, justification.
+- **Your place**: saved as a character offset in the chapter, not a page number, so it holds when you change the size or turn the phone.
+- **Highlights and bookmarks**: select text to highlight it in one of four colours or copy it; the ribbon marks a page. Both are listed in the contents sheet.
+- **Time left**: the corner shows the page, the time left in the chapter or in the book (tap to switch), and the percentage read.
+- **Verse**: classical poetry is set in two halves (sadr and ajuz), side by side when the page is wide enough.
+
+## Adding a book
+
+- **EPUB** (without DRM): chapters follow the book's spine, pictures are kept (up to a size budget), and the reader's own styles replace the book's.
+- **Markdown** (`.md`, `.markdown`, `.txt`): `# Title` and `## Chapter` headings, optional front matter (`title`, `author`, `lang`). Verse goes in a fenced block marked `poem` (or `شعر`), one line per verse, halves split by ` ... `:
+
+  ````markdown
+  ```poem
+  قفا نبكِ من ذكرى حبيبٍ ومنزلِ ... بسِقطِ اللوى بين الدَّخولِ فحَوْملِ
+  ```
+  ````
+
+- **PDF is not supported yet.** PDF pages are fixed and don't reflow, and the text inside Arabic PDFs often comes out in the wrong order or as presentation forms; scanned books have no text at all without OCR. The app says so and suggests converting to EPUB first (for example with Calibre).
+
+## The free books
+
+`src/books/`: one Markdown file per book, listed in `src/books/catalog.ts` (title, author, cover colours, blurb). **The current texts are short selections typed for development and must be checked against reliable editions** (for example Arabic Wikisource or Hindawi's free editions) before release, or replaced with the full texts. To add a book, drop a `.md` file there and add its entry to `SEEDS`.
+
+## Commands
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | dev server |
+| `npm run build` | type-check (`tsc -b`) and production build |
+| `npm run lint` | oxlint |
+| `npm test` | vitest: Arabic number formatting, reading rules, the Markdown and EPUB importers, the seed books |
+| `npm run test:e2e` | Playwright smoke tests against a production build under `/safha/` (`npx playwright install chromium` first) |
+
+## Deploying
+
+`.github/workflows/deploy.yml` lints, tests, builds and publishes to GitHub Pages on every push to `main`. Turn it on once in the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is served at `https://<owner>.github.io/safha/`.
+
+## Stack
+
+Vite, React 19, TypeScript, react-router, marked (Markdown), JSZip (EPUB), DOMPurify (every imported book is sanitised), fonts self-hosted with `@fontsource`.
