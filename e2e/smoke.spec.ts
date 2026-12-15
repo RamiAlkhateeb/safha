@@ -133,6 +133,14 @@ test('progress starts at nothing, and the book is finished only past its last pa
   await expect.poll(progress).toBe(1)
   await page.goto('./')
   await expect(page.getByRole('link', { name: /كتاب قصير.*انتهيت/ })).toBeVisible()
+
+  // the band says so, without a chapter or time left, and offers to start again from the first page
+  const hero = page.locator('.hero')
+  await expect(hero).toContainText('انتهيت من قراءته')
+  await expect(hero).not.toContainText('حتى نهاية الفصل')
+  await hero.getByRole('link', { name: 'اقرأه من جديد' }).click()
+  await expect(page.locator('.chap')).toHaveText('الأول')
+  await expect.poll(progress).toBe(0)
 })
 
 test('a removed highlight, bookmark or book comes back with Undo', async ({ page }) => {

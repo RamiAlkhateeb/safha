@@ -56,6 +56,9 @@ export function bookProgress(chapters: readonly Pick<Chapter, 'words'>[], ch: nu
   return Math.min(1, (before + Math.min(1, Math.max(0, frac)) * here) / total)
 }
 
+/** The book was read to its end note, the screen after its last page: progress is exactly 1 only there */
+export const isFinished = (pct: number): boolean => pct >= 1
+
 export const minutesLeft = (words: number, frac: number, dir: Dir): number => (words * (1 - Math.min(1, Math.max(0, frac)))) / WPM[dir]
 
 export function minutesLeftInBook(chapters: readonly Pick<Chapter, 'words'>[], ch: number, frac: number, dir: Dir): number {

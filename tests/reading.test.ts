@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, bookProgress, minutesLeft, minutesLeftInBook, paperFor, parseSettings } from '../src/domain/reading'
+import { DEFAULT_SETTINGS, bookProgress, isFinished, minutesLeft, minutesLeftInBook, paperFor, parseSettings } from '../src/domain/reading'
 
 const chapters = [{ words: 100 }, { words: 300 }, { words: 600 }]
 
@@ -9,6 +9,11 @@ describe('reading rules', () => {
     expect(bookProgress(chapters, 1, 0.5)).toBeCloseTo(0.25)
     expect(bookProgress(chapters, 2, 1)).toBe(1)
     expect(bookProgress([], 0, 0.5)).toBe(0)
+  })
+
+  it('calls a book finished only at its end, not on its last page', () => {
+    expect(isFinished(bookProgress(chapters, 2, 1))).toBe(true)
+    expect(isFinished(bookProgress(chapters, 2, 0.99))).toBe(false)
   })
 
   it('estimates time left at the reading pace of the script', () => {

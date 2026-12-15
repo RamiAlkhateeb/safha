@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
 import { coverColors } from '../domain/cover'
 import { duration, percent } from '../domain/format'
+import { isFinished } from '../domain/reading'
 import { dirOf } from '../domain/text'
 import type { BookMeta, Position } from '../domain/types'
 import { dropFromCache } from '../state/books'
@@ -102,17 +103,20 @@ export default function LibraryPage() {
 function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
   const [cloth, ink] = book.colors ?? coverColors(book.title)
   const dir = dirOf(book.lang)
+  // a finished book offers to start again: its saved place is the end note, and its snippet the end note's text
+  const done = !!pos && isFinished(pos.pct)
+  const finishedLabel = book.excerpt ? 'انتهيت من المختارات' : 'انتهيت من قراءته'
   return (
     <section className="hero" style={{ '--cloth': cloth, '--letter': ink } as CSSProperties} aria-labelledby="hero-title">
       <div className="hero-in">
         <Cover book={book} />
         <div className="hero-text">
-          <small>{pos ? 'تابع القراءة' : 'ابدأ من هنا'}</small>
+          <small>{done ? finishedLabel : pos ? 'تابع القراءة' : 'ابدأ من هنا'}</small>
           <h1 id="hero-title" dir={dir} lang={book.lang}>
             {book.title}
           </h1>
           <div className="hero-author">{book.author}</div>
-          {pos?.snip ? (
+          {pos?.snip && !done ? (
             <q dir={dir} lang={book.lang}>
               {pos.snip}…
             </q>
@@ -127,15 +131,17 @@ function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
                 </span>
                 {percent(pos.pct)}
               </div>
-              <div className="hero-where">
-                {pos.chTitle} · {duration(pos.left)} حتى نهاية الفصل
-              </div>
+              {!done && (
+                <div className="hero-where">
+                  {pos.chTitle} · {duration(pos.left)} حتى نهاية الفصل
+                </div>
+              )}
             </>
           )}
         </div>
         <div className="hero-act">
-          <Link className="go" to={`/read/${book.id}`}>
-            {pos ? 'تابع القراءة' : 'ابدأ القراءة'}
+          <Link className="go" to={done ? `/read/${book.id}?ch=0&off=0` : `/read/${book.id}`}>
+            {done ? 'اقرأه من جديد' : pos ? 'تابع القراءة' : 'ابدأ القراءة'}
           </Link>
         </div>
       </div>
@@ -144,7 +150,7 @@ function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
 }
 
 function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
-  const state = !pos ? 'جديد' : pos.pct >= 0.995 ? 'انتهيت' : percent(pos.pct)
+  const state = !pos ? 'جديد' : isFinished(pos.pct) ? 'انتهيت' : percent(pos.pct)
   const removing = useRef(false)
   const remove = async () => {
     if (removing.current) return
