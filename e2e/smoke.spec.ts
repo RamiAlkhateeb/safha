@@ -188,3 +188,31 @@ test('a removed highlight, bookmark or book comes back with Undo', async ({ page
   await page.getByRole('tab', { name: 'التمييزات' }).click()
   await expect(page.locator('.hl-card')).toHaveCount(2)
 })
+
+test('the text sheet is short, keeps the page in view, and opens the rest under "المزيد"', async ({ page }) => {
+  await page.goto('./read/kalila')
+  await expect(page.locator('.chap')).toBeVisible()
+  await page.mouse.click(195, 420)
+  await page.getByRole('button', { name: 'إعدادات النص والصفحة' }).click()
+  const sheet = page.getByRole('dialog', { name: 'النص والصفحة' })
+  await expect(sheet).toBeVisible()
+
+  // it covers less than half of the screen, and a change shows on the page above it at once
+  expect((await sheet.boundingBox())!.y).toBeGreaterThan(844 / 2)
+  const size = () => page.locator('.flow').evaluate((el) => getComputedStyle(el).fontSize)
+  const before = await size()
+  await page.getByRole('button', { name: 'تكبير النص' }).click()
+  await expect.poll(size).not.toBe(before)
+
+  // a tap on the page above closes it, without turning the page
+  await page.mouse.click(30, 200)
+  await expect(sheet).toBeHidden()
+  expect(await pageInChapter(page)).toBe('1')
+
+  // spacing, margins, layout and alignment are under "المزيد"
+  await page.getByRole('button', { name: 'إعدادات النص والصفحة' }).click()
+  await expect(page.getByRole('button', { name: 'تمرير' })).toBeHidden()
+  await page.getByRole('button', { name: 'المزيد' }).click()
+  await page.getByRole('button', { name: 'تمرير' }).click()
+  await expect(page.locator('.reader')).toHaveClass(/scroll/)
+})

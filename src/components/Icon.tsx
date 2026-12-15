@@ -12,6 +12,8 @@ const PATHS = {
   nextChapter: 'M18 6l-6 6 6 6M8 6v12',
   book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM12 7v6M9 10h6',
   copy: 'M9 9h10v12H9zM5 15H4V3h12v1',
+  // opens something below it; turned over (CSS) once open
+  chevron: 'M6 9l6 6 6-6',
 } as const
 
 export type IconName = keyof typeof PATHS

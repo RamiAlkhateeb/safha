@@ -395,6 +395,8 @@ export default function ReaderPage() {
     ? [pageText, `${duration(minutesLeft(chapter.words, frac, dir))} حتى نهاية الفصل`, `${duration(minutesLeftInBook(book.chapters, ch, frac, dir))} حتى نهاية الكتاب`]
     : ['']
   const pct = book ? percent(bookProgress(book.chapters, ch, frac)) : ''
+  // the text sheet shows the page as it will read, without the bars (they come back when it closes)
+  const bars = chrome && sheet?.kind !== 'text'
   const style = {
     '--face': FACES[settings.face].family,
     '--fs': `${TEXT_SIZES[settings.size]}px`,
@@ -404,7 +406,7 @@ export default function ReaderPage() {
 
   return (
     <div
-      className={`reader${chrome ? ' chrome' : ''}${settings.mode === 'scroll' ? ' scroll' : ''}`}
+      className={`reader${bars ? ' chrome' : ''}${settings.mode === 'scroll' ? ' scroll' : ''}`}
       data-paper={paperFor(settings, prefersDark)}
       style={style}
       onClick={onClick}
@@ -427,7 +429,7 @@ export default function ReaderPage() {
         <span>{pct}</span>
       </div>
 
-      <div className="chrome-top" inert={!chrome}>
+      <div className="chrome-top" inert={!bars}>
         <button type="button" className="icon-btn" onClick={() => navigate('/')} aria-label="رجوع إلى المكتبة">
           <Icon name="back" />
         </button>
@@ -444,7 +446,7 @@ export default function ReaderPage() {
           <Icon name="bookmark" />
         </button>
       </div>
-      <div className="chrome-bot" inert={!chrome}>
+      <div className="chrome-bot" inert={!bars}>
         <div className="row">
           <b dir="auto">{chapter?.title}</b>
           <span className="grow" />
