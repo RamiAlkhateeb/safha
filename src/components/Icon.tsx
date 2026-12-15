@@ -14,6 +14,8 @@ const PATHS = {
   copy: 'M9 9h10v12H9zM5 15H4V3h12v1',
   // opens something below it; turned over (CSS) once open
   chevron: 'M6 9l6 6 6-6',
+  // the share button of an iPhone or iPad: a box with an arrow out of its top
+  share: 'M12 3v12M8 7l4-4 4 4M8 10H6v11h12V10h-2',
 } as const
 
 export type IconName = keyof typeof PATHS

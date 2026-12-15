@@ -1,6 +1,6 @@
 // The library (/): the book you're reading on a band in its cover's colour, then your added books and the free books,
 // and a tab with every highlight.
-import { useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SEEDS } from '../books/catalog'
 import { Cover } from '../components/Cover'
@@ -14,18 +14,29 @@ import type { BookMeta, Position } from '../domain/types'
 import { dropFromCache } from '../state/books'
 import { getUpload, removeUpload, saveUpload, useUploads } from '../state/library'
 import { useStore } from '../state/persisted'
-import { forgetBook, highlightsStore, positionsStore, prefsStore } from '../state/reading'
+import { offerUpdate, useUpdateReady } from '../state/pwa'
+import { bookmarksStore, forgetBook, highlightsStore, positionsStore, prefsStore } from '../state/reading'
 import { toast, toastUndo } from '../state/toast'
 import { ImportSheet } from './ImportSheet'
+import { InstallHint } from './InstallHint'
 
 export default function LibraryPage() {
   const { books: uploads } = useUploads()
   const positions = useStore(positionsStore)
   const prefs = useStore(prefsStore)
+  const highlights = useStore(highlightsStore)
+  const bookmarks = useStore(bookmarksStore)
   const [tab, setTab] = useState<'books' | 'highlights'>('books')
   const [importing, setImporting] = useState(false)
   const all = [...uploads, ...SEEDS]
   const current = all.find((b) => b.id === prefs.last) ?? SEEDS[0]
+  const kept = uploads.length > 0 || highlights.length > 0 || bookmarks.length > 0 || Object.keys(positions).length > 0
+
+  // a new version of the app is offered here, never over a page being read
+  const updateReady = useUpdateReady()
+  useEffect(() => {
+    if (updateReady) offerUpdate()
+  }, [updateReady])
 
   const mine = (
     <section aria-labelledby="mine-h">
@@ -61,6 +72,7 @@ export default function LibraryPage() {
       <Hero book={current} pos={positions[current.id]} />
 
       <main className="wrap">
+        <InstallHint kept={kept} />
         <div className="tabs" role="tablist" aria-label="عرض المكتبة">
           <button role="tab" type="button" aria-selected={tab === 'books'} onClick={() => setTab('books')}>
             الكتب

@@ -18,13 +18,14 @@ export interface Prefs {
   status: number
   /** The first-visit tip in the reader was shown */
   tip: boolean
+  /** The library's offer to install the app was put away */
+  installHint: boolean
 }
-export const prefsStore = createPersistedStore<Prefs>('safha:prefs:v1', { last: null, status: 1, tip: false }, (raw) => ({
-  last: null,
-  status: 1,
-  tip: false,
-  ...record<never>(raw),
-}))
+export const prefsStore = createPersistedStore<Prefs>(
+  'safha:prefs:v1',
+  { last: null, status: 1, tip: false, installHint: false },
+  (raw) => ({ last: null, status: 1, tip: false, installHint: false, ...record<never>(raw) }),
+)
 
 export const newId = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 

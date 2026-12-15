@@ -107,6 +107,20 @@ export default function ReaderPage() {
     }
   }, [book])
 
+  // the phone's status bar takes the paper's colour (--pg in reader.css) while a book is open
+  const paper = paperFor(settings, prefersDark)
+  const missing = book === null
+  useEffect(() => {
+    const page = stageRef.current?.closest('.reader')
+    if (!page) return
+    const meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    meta.content = getComputedStyle(page).getPropertyValue('--pg').trim()
+    // the first theme-color that applies wins over the library's two (index.html)
+    document.head.prepend(meta)
+    return () => meta.remove()
+  }, [paper, missing])
+
   // ---- what the engine reports after every layout and page turn ----
   const onChange = useRef(() => {})
   onChange.current = () => {
@@ -430,7 +444,7 @@ export default function ReaderPage() {
   return (
     <div
       className={`reader${bars ? ' chrome' : ''}${settings.mode === 'scroll' ? ' scroll' : ''}`}
-      data-paper={paperFor(settings, prefersDark)}
+      data-paper={paper}
       style={style}
       onClick={onClick}
       onPointerDown={onPointerDown}

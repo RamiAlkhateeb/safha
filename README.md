@@ -2,7 +2,7 @@
 
 A book reader for the phone, in Arabic. It opens with a small shelf of free classical Arabic books, and lets you add your own EPUB or Markdown file, which it turns into a book you read page by page, like an e-reader.
 
-No accounts and no server: books you add, your place in each book, your highlights and bookmarks stay in your browser (IndexedDB and localStorage).
+No accounts and no server: books you add, your place in each book, your highlights and bookmarks stay in your browser (IndexedDB and localStorage). It installs on the home screen like an app and, after one visit, works without a connection.
 
 ## What it does
 
@@ -13,6 +13,7 @@ No accounts and no server: books you add, your place in each book, your highligh
 - **Highlights and bookmarks**: select text to highlight it in one of four colours or copy it; the ribbon marks a page. Both are listed in the contents sheet. Removing a highlight, a bookmark or an added book can be undone from the message that follows.
 - **Where you are**: the corner shows the page in the chapter, the time left in the chapter, or the page in the whole book (tap to switch), and the percentage read. The book's pages are counted in the background for the screen and settings in use, and counted again when they change.
 - **Verse**: classical poetry is set in two halves (sadr and ajuz), side by side when the page is wide enough.
+- **Installed and offline**: a Progressive Web App. Chrome and Edge (Android or a computer) install it from the library's "ثبّت" once something has been read, or from the browser's menu; on an iPhone or iPad the library explains Share → "إضافة إلى الشاشة الرئيسية". It then opens full screen, with the status bar in the paper's colour while reading. A service worker keeps the app, the free books and the fonts' Arabic and Latin letters (about 1.5 MB), so everything opens offline. A new version downloads in the background; the library offers "حدّث", or it applies the next time the app opens. On an iPhone the home-screen app has its own storage, apart from Safari's, so the hint comes on the first visit.
 
 ## Adding a book
 
@@ -49,10 +50,12 @@ npm run dev
 | `npm test` | vitest: Arabic number formatting, reading rules, the Markdown and EPUB importers, the seed books |
 | `npm run test:e2e` | Playwright smoke tests against a production build under `/safha/` (`npx playwright install chromium` first) |
 
+`node scripts/icons.mjs` redraws the home-screen icons in `public/` from the logo (the word صفحة in Amiri on the accent colour).
+
 ## Deploying
 
-`.github/workflows/deploy.yml` lints, tests, builds and publishes to GitHub Pages on every push to `main`. Turn it on once in the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is served at `https://<owner>.github.io/safha/`.
+`.github/workflows/deploy.yml` lints, tests, builds and publishes to GitHub Pages on every push to `main`. Turn it on once in the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is served at `https://<owner>.github.io/safha/`. Installed apps pick up each deploy by themselves (the service worker, `sw.js`, is rebuilt with every build).
 
 ## Stack
 
-Vite, React 19, TypeScript, react-router, marked (Markdown), JSZip (EPUB), DOMPurify (every imported book is sanitised), fonts self-hosted with `@fontsource`.
+Vite, React 19, TypeScript, react-router, marked (Markdown), JSZip (EPUB), DOMPurify (every imported book is sanitised), fonts self-hosted with `@fontsource`, `vite-plugin-pwa` (Workbox) for the manifest and the service worker.
