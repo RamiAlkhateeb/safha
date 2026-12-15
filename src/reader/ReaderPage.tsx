@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Mous
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { duration, pageOf, percent } from '../domain/format'
-import { FACES, LINE_HEIGHTS, MARGINS, TEXT_SIZES, bookProgress, minutesLeft, minutesLeftInBook, paperFor } from '../domain/reading'
+import { FACES, LINE_HEIGHTS, MARGINS, TEXT_SIZES, bookProgress, minutesLeft, paperFor } from '../domain/reading'
 import { dirOf, firstWords } from '../domain/text'
 import type { Book, Highlight, HighlightColor } from '../domain/types'
 import { loadBook } from '../state/books'
@@ -16,6 +16,7 @@ import { useMediaQuery } from '../state/useMediaQuery'
 import { ContentsSheet, type ContentsTab } from './ContentsSheet'
 import { Paginator } from './engine'
 import { HighlightSheet } from './HighlightSheet'
+import { BookPages } from './pages'
 import { TextSheet } from './TextSheet'
 
 type OpenSheet = null | { kind: 'text' } | { kind: 'contents'; tab: ContentsTab } | { kind: 'highlight'; id: string }
@@ -65,6 +66,9 @@ export default function ReaderPage() {
   const stageRef = useRef<HTMLDivElement>(null)
   const flowRef = useRef<HTMLDivElement>(null)
   const engine = useRef<Paginator | null>(null)
+  const bookPages = useRef<BookPages | null>(null)
+  /** The chapter in the engine now: for a moment after a turn into the next one, `ch` is already ahead of it */
+  const laidOut = useRef(0)
   const chRef = useRef(0)
   chRef.current = ch
   const pending = useRef<{ off?: number; end?: boolean }>({})
@@ -122,13 +126,18 @@ export default function ReaderPage() {
         at: Date.now(),
       },
     }))
+    bookPages.current?.update()
     setTick((t) => t + 1)
   }
 
   useEffect(() => {
     if (!book || !stageRef.current || !flowRef.current) return
-    engine.current = new Paginator(stageRef.current, flowRef.current, dirOf(book.lang), () => onChange.current())
+    const paginator = new Paginator(stageRef.current, flowRef.current, dirOf(book.lang), () => onChange.current())
+    engine.current = paginator
+    bookPages.current = new BookPages(paginator, (i) => chapterHTML(book, i), book.chapters.length, () => setTick((t) => t + 1))
     return () => {
+      bookPages.current?.stop()
+      bookPages.current = null
       engine.current = null
     }
   }, [book])
@@ -150,6 +159,7 @@ export default function ReaderPage() {
       const e = engine.current
       if (!e || !book) return
       e.setContent(chapterHTML(book, chRef.current))
+      laidOut.current = chRef.current
       const marks = highlightsStore.get().filter((h) => h.book === book.id && h.ch === chRef.current)
       for (const h of marks) e.mark(h.s, h.e, `hl ${h.c}`, h.id)
       painted.current = marksKey(marks)
@@ -391,9 +401,22 @@ export default function ReaderPage() {
   const chapter = book?.chapters[ch]
   const frac = e?.fraction() ?? 0
   const pageText = settings.mode === 'scroll' ? `${percent(frac)} من الفصل` : pageOf((e?.page ?? 0) + 1, e?.pages ?? 1)
-  const statusLines = book && chapter
-    ? [pageText, `${duration(minutesLeft(chapter.words, frac, dir))} حتى نهاية الفصل`, `${duration(minutesLeftInBook(book.chapters, ch, frac, dir))} حتى نهاية الكتاب`]
-    : ['']
+  // the corner: the page in the chapter, the time left in it, or the page in the whole book (none in scroll mode)
+  const inBook = settings.mode === 'pages' ? bookPages.current?.at(laidOut.current) : null
+  const statusLines: (string | null)[] =
+    book && chapter
+      ? [
+          settings.mode === 'pages' ? `${pageText} في الفصل` : pageText,
+          `${duration(minutesLeft(chapter.words, frac, dir))} حتى نهاية الفصل`,
+          settings.mode === 'pages' ? (inBook ? `${pageOf(inBook.page, inBook.pages)} في الكتاب` : 'جارٍ عدّ صفحات الكتاب…') : null,
+        ]
+      : ['']
+  const shownStatus = statusLines[prefs.status % 3] != null ? prefs.status % 3 : 0
+  const nextStatus = () => {
+    let next = (shownStatus + 1) % 3
+    if (statusLines[next] == null) next = (next + 1) % 3
+    prefsStore.update((p) => ({ ...p, status: next }))
+  }
   const pct = book ? percent(bookProgress(book.chapters, ch, frac)) : ''
   // the text sheet shows the page as it will read, without the bars (they come back when it closes)
   const bars = chrome && sheet?.kind !== 'text'
@@ -423,8 +446,8 @@ export default function ReaderPage() {
       </div>
       {here && <div className="ribbon" aria-hidden="true" />}
       <div className="status">
-        <button type="button" onClick={() => prefsStore.update((p) => ({ ...p, status: (p.status + 1) % 3 }))} title="اضغط للتبديل">
-          {statusLines[prefs.status % statusLines.length]}
+        <button type="button" onClick={nextStatus} title="اضغط للتبديل">
+          {statusLines[shownStatus]}
         </button>
         <span>{pct}</span>
       </div>

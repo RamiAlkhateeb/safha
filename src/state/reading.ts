@@ -14,7 +14,7 @@ export const bookmarksStore = createPersistedStore<Bookmark[]>('safha:bookmarks:
 export interface Prefs {
   /** The book on the library's "continue" card */
   last: string | null
-  /** Which line the status corner shows: 0 page, 1 time left in chapter, 2 time left in book */
+  /** Which line the status corner shows: 0 page in the chapter, 1 time left in the chapter, 2 page in the book */
   status: number
   /** The first-visit tip in the reader was shown */
   tip: boolean

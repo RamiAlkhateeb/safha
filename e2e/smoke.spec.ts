@@ -216,3 +216,28 @@ test('the text sheet is short, keeps the page in view, and opens the rest under 
   await page.getByRole('button', { name: 'تمرير' }).click()
   await expect(page.locator('.reader')).toHaveClass(/scroll/)
 })
+
+test('the corner shows the page in the whole book, counted across chapters', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أضف كتابًا' }).click()
+  const chapter = (n: number) => `## الفصل ${n}\n\n${'كلام في هذا الفصل يملأ بضع صفحات. '.repeat(60)}\n\n`
+  const md = `# كتاب الصفحات\n\n${[1, 2, 3].map(chapter).join('')}`
+  await page.locator('input[type="file"]').setInputFiles({ name: 'pages.md', mimeType: 'text/markdown', buffer: Buffer.from(md) })
+  await expect(page.locator('.chap')).toHaveText('الفصل 1')
+  await page.evaluate(() => document.fonts.ready)
+
+  // the corner opens on the time left in the chapter; a tap shows the page in the book
+  const corner = page.locator('.status button')
+  await corner.click()
+  await expect(corner).toHaveText(/^صفحة ١ من [٠-٩]+ في الكتاب$/)
+  const arabic = new Intl.NumberFormat('ar-u-nu-arab')
+  const total = Number((await corner.innerText()).match(/من ([٠-٩]+)/)![1].replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))
+  expect(total).toBeGreaterThan(3)
+
+  // every turn is the next page of the book, from one chapter into the next, up to the end note
+  for (let n = 2; n <= total; n++) {
+    await page.keyboard.press('ArrowLeft')
+    await expect(corner).toHaveText(`صفحة ${arabic.format(n)} من ${arabic.format(total)} في الكتاب`)
+  }
+  await expect(page.locator('.endnote')).toBeInViewport()
+})

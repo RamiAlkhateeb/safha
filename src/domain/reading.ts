@@ -61,8 +61,3 @@ export const isFinished = (pct: number): boolean => pct >= 1
 
 export const minutesLeft = (words: number, frac: number, dir: Dir): number => (words * (1 - Math.min(1, Math.max(0, frac)))) / WPM[dir]
 
-export function minutesLeftInBook(chapters: readonly Pick<Chapter, 'words'>[], ch: number, frac: number, dir: Dir): number {
-  let rest = 0
-  for (let i = ch + 1; i < chapters.length; i++) rest += chapters[i].words
-  return minutesLeft(chapters[ch]?.words ?? 0, frac, dir) + rest / WPM[dir]
-}
