@@ -10,7 +10,7 @@ No accounts and no server: books you add, your place in each book, your highligh
 - **Reader**: real pages (CSS columns), turned by a tap on the page edge, a swipe, or the arrow keys, the Arabic way (the next page is to the left). Two pages side by side on a wide screen. A scroll mode is in the text settings.
 - **Text settings**: size, three Arabic typefaces (Noto Naskh, Amiri, IBM Plex Sans Arabic), paper colour (white, ivory, grey, black), line spacing, margins, justification.
 - **Your place**: saved as a character offset in the chapter, not a page number, so it holds when you change the size or turn the phone.
-- **Highlights and bookmarks**: select text to highlight it in one of four colours or copy it; the ribbon marks a page. Both are listed in the contents sheet.
+- **Highlights and bookmarks**: select text to highlight it in one of four colours or copy it; the ribbon marks a page. Both are listed in the contents sheet. Removing a highlight, a bookmark or an added book can be undone from the message that follows.
 - **Time left**: the corner shows the page, the time left in the chapter or in the book (tap to switch), and the percentage read.
 - **Verse**: classical poetry is set in two halves (sadr and ajuz), side by side when the page is wide enough.
 

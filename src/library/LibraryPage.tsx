@@ -1,6 +1,6 @@
 // The library (/): the book you're reading on a band in its cover's colour, then your added books and the free books,
 // and a tab with every highlight.
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SEEDS } from '../books/catalog'
 import { Cover } from '../components/Cover'
@@ -11,10 +11,10 @@ import { duration, percent } from '../domain/format'
 import { dirOf } from '../domain/text'
 import type { BookMeta, Position } from '../domain/types'
 import { dropFromCache } from '../state/books'
-import { removeUpload, useUploads } from '../state/library'
+import { getUpload, removeUpload, saveUpload, useUploads } from '../state/library'
 import { useStore } from '../state/persisted'
 import { forgetBook, highlightsStore, positionsStore, prefsStore } from '../state/reading'
-import { toast } from '../state/toast'
+import { toast, toastUndo } from '../state/toast'
 import { ImportSheet } from './ImportSheet'
 
 export default function LibraryPage() {
@@ -145,11 +145,19 @@ function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
 
 function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
   const state = !pos ? 'جديد' : pos.pct >= 0.995 ? 'انتهيت' : percent(pos.pct)
+  const removing = useRef(false)
   const remove = async () => {
+    if (removing.current) return
+    removing.current = true
+    // kept until the message goes, so Undo can save the book again as it was
+    const saved = await getUpload(book.id).catch(() => undefined)
     await removeUpload(book.id)
     dropFromCache(book.id)
-    forgetBook(book.id)
-    toast('حُذف الكتاب من هذا الجهاز')
+    const restore = forgetBook(book.id)
+    if (!saved) return toast('حُذف الكتاب من هذا الجهاز')
+    toastUndo('حُذف الكتاب من هذا الجهاز', () => {
+      void saveUpload(saved).then(restore, () => toast('تعذّرت إعادة الكتاب: مساحة التخزين في المتصفح ممتلئة أو محجوبة.', 4200))
+    })
   }
   return (
     <div className="book">

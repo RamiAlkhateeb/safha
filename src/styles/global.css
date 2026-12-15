@@ -559,6 +559,23 @@ mark.p {
   font-size: 14px;
   z-index: 20;
   text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+}
+.toast button {
+  flex: none;
+  min-block-size: 40px;
+  margin-block: -8px;
+  margin-inline-end: -8px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  color: var(--toast-action);
+  font-weight: 700;
+}
+.toast button:focus-visible {
+  outline-color: var(--toast-action);
 }
 
 .missing {

@@ -7,11 +7,11 @@ import { Icon } from '../components/Icon'
 import { duration, pageOf, percent } from '../domain/format'
 import { FACES, LINE_HEIGHTS, MARGINS, TEXT_SIZES, bookProgress, minutesLeft, minutesLeftInBook, paperFor } from '../domain/reading'
 import { dirOf, firstWords } from '../domain/text'
-import type { Book, HighlightColor } from '../domain/types'
+import type { Book, Highlight, HighlightColor } from '../domain/types'
 import { loadBook } from '../state/books'
 import { useStore } from '../state/persisted'
 import { bookmarksStore, highlightsStore, newId, positionsStore, prefsStore, settingsStore } from '../state/reading'
-import { clearToast, toast } from '../state/toast'
+import { clearToast, toast, toastUndo } from '../state/toast'
 import { useMediaQuery } from '../state/useMediaQuery'
 import { ContentsSheet, type ContentsTab } from './ContentsSheet'
 import { Paginator } from './engine'
@@ -26,6 +26,8 @@ const COLORS: { c: HighlightColor; label: string }[] = [
   { c: 'b', label: 'تمييز بالأزرق' },
   { c: 'p', label: 'تمييز بالوردي' },
 ]
+
+const marksKey = (marks: Highlight[]) => marks.map((h) => `${h.id}:${h.c}:${h.s}:${h.e}`).join()
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
@@ -47,6 +49,7 @@ export default function ReaderPage() {
   const settings = useStore(settingsStore)
   const prefs = useStore(prefsStore)
   const bookmarks = useStore(bookmarksStore)
+  const highlights = useStore(highlightsStore)
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
   const [book, setBook] = useState<Book | null | undefined>(undefined)
   const [ch, setCh] = useState(0)
@@ -66,6 +69,8 @@ export default function ReaderPage() {
   chRef.current = ch
   const pending = useRef<{ off?: number; end?: boolean }>({})
   const lastSel = useRef<{ s: number; e: number; text: string } | null>(null)
+  /** The highlights painted on the page, as a key (marksKey): when the store changes, the chapter is painted again */
+  const painted = useRef('')
   const dir = dirOf(book?.lang)
 
   // ---- open the book at its saved place (or at ?ch=&off= from a highlight) ----
@@ -145,7 +150,9 @@ export default function ReaderPage() {
       const e = engine.current
       if (!e || !book) return
       e.setContent(chapterHTML(book, chRef.current))
-      for (const h of highlightsStore.get()) if (h.book === book.id && h.ch === chRef.current) e.mark(h.s, h.e, `hl ${h.c}`, h.id)
+      const marks = highlightsStore.get().filter((h) => h.book === book.id && h.ch === chRef.current)
+      for (const h of marks) e.mark(h.s, h.e, `hl ${h.c}`, h.id)
+      painted.current = marksKey(marks)
       e.flow.querySelectorAll('img').forEach((img) => img.complete || img.addEventListener('load', () => relayoutSoon.current(), { once: true }))
       setSelecting(false)
       relayout(opts)
@@ -158,6 +165,12 @@ export default function ReaderPage() {
     showChapter(pending.current)
     pending.current = {}
   }, [book, ch, showChapter])
+
+  // a highlight added, recoloured, removed or put back (Undo, or another tab) is painted at once, keeping the place
+  const shownMarks = marksKey(highlights.filter((h) => h.book === book?.id && h.ch === ch))
+  useEffect(() => {
+    if (engine.current && shownMarks !== painted.current) showChapter({ off: engine.current.off })
+  }, [shownMarks, showChapter])
 
   // a new size, face, spacing, margin or layout keeps the first letter of the page on screen
   useEffect(() => {
@@ -334,7 +347,6 @@ export default function ReaderPage() {
     ])
     getSelection()?.removeAllRanges()
     lastSel.current = null
-    showChapter({ off: engine.current?.off })
     toast('تمّ التمييز · تجده في «التمييزات»')
   }
   const copy = async () => {
@@ -356,7 +368,7 @@ export default function ReaderPage() {
     if (!book || !e) return
     if (here) {
       bookmarksStore.update((list) => list.filter((m) => m.id !== here.id))
-      toast('أُزيلت العلامة')
+      toastUndo('أُزيلت العلامة', () => bookmarksStore.update((list) => (list.some((m) => m.id === here.id) ? list : [...list, here])))
     } else {
       const text = firstWords(e.textFrom(e.off, 300), 16)
       bookmarksStore.update((list) => [...list, { id: newId('b'), book: book.id, ch, chTitle: book.chapters[ch].title, off: e.off, text, at: Date.now() }])
@@ -489,14 +501,7 @@ export default function ReaderPage() {
         />
       )}
       {book && sheet?.kind === 'highlight' && (
-        <HighlightSheet
-          id={sheet.id}
-          dir={dir}
-          onDone={() => {
-            setSheet(null)
-            showChapter({ off: engine.current?.off })
-          }}
-        />
+        <HighlightSheet id={sheet.id} dir={dir} onDone={() => setSheet(null)} />
       )}
     </div>
   )

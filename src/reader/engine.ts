@@ -25,6 +25,10 @@ export class Paginator {
   private gap = 0
   private step = 0
   private mode: LayoutMode = 'pages'
+  /** Text lengths: the reader's heading before the chapter, its end note after the book's last chapter, and all */
+  private head = 0
+  private tail = 0
+  private total = 0
   readonly stage: HTMLElement
   readonly flow: HTMLElement
   private readonly dir: Dir
@@ -39,6 +43,10 @@ export class Paginator {
 
   setContent(html: string) {
     this.flow.innerHTML = html
+    const length = (node: Node | null) => node?.textContent?.length ?? 0
+    this.head = length(this.flow.querySelector('.chap'))
+    this.tail = length(this.flow.querySelector('.endnote'))
+    this.total = length(this.flow)
   }
 
   layout({ mode, margin, keep, end }: LayoutOptions) {
@@ -46,6 +54,7 @@ export class Paginator {
     this.mode = mode
     const { stage, flow } = this
     stage.scrollLeft = 0
+    flow.querySelector('.skip-col')?.remove()
     if (mode === 'scroll') {
       flow.style.cssText = ''
       this.pages = 1
@@ -67,6 +76,14 @@ export class Paginator {
     this.step = W + this.gap
     Object.assign(flow.style, { width: `${W}px`, height: `${H}px`, columnCount: String(this.n), columnGap: `${this.gap}px` })
     flow.style.setProperty('--page-h', `${H}px`)
+    // On a spread the end note opens a screen of its own instead of sitting beside the last page of text, so the book
+    // is finished (fraction() reaches 1) only by turning past its last page, as on a phone
+    const note = this.n > 1 ? flow.querySelector('.endnote') : null
+    if (note && this.colOf(note.getClientRects()[0] ?? note.getBoundingClientRect()) % this.n) {
+      const skip = document.createElement('div')
+      skip.className = 'skip-col'
+      note.before(skip)
+    }
     const marker = document.createElement('span')
     marker.textContent = '\u200b'
     flow.appendChild(marker)
@@ -112,13 +129,16 @@ export class Paginator {
     this.onChange()
   }
 
-  /** How far through the chapter the screen is, 0..1 */
+  /**
+   * How much of the chapter comes before the screen, 0..1, counted in letters up to the first one on screen. The first
+   * page is 0 even when the whole chapter fits on it, and the last page is short of 1: a chapter is read once the reader
+   * turns past it. 1 is reached only on the end note, the screen after the book's last page.
+   */
   fraction(): number {
-    if (this.mode === 'scroll') {
-      const max = this.stage.scrollHeight - this.stage.clientHeight
-      return max > 0 ? Math.min(1, this.stage.scrollTop / max) : 1
-    }
-    return this.pages > 1 ? this.page / (this.pages - 1) : 1
+    const end = this.total - this.tail
+    const body = end - this.head
+    if (body <= 0) return this.tail && this.off >= end ? 1 : 0
+    return Math.min(1, Math.max(0, (this.off - this.head) / body))
   }
 
   /** Is this offset on the screen now? (bookmarks) */
@@ -155,8 +175,7 @@ export class Paginator {
 
   /** The text from an offset, skipping the chapter heading (for snippets) */
   textFrom(off: number, length: number): string {
-    const head = this.flow.querySelector('.chap')?.textContent?.length ?? 0
-    const from = Math.max(off, head)
+    const from = Math.max(off, this.head)
     return (this.flow.textContent ?? '').slice(from, from + length)
   }
 

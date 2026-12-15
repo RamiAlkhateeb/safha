@@ -3,6 +3,7 @@ import { Sheet } from '../components/Sheet'
 import type { Dir, HighlightColor } from '../domain/types'
 import { useStore } from '../state/persisted'
 import { highlightsStore } from '../state/reading'
+import { toastUndo } from '../state/toast'
 
 const NAMES: Record<HighlightColor, string> = { y: 'أصفر', g: 'أخضر', b: 'أزرق', p: 'وردي' }
 
@@ -16,6 +17,7 @@ export function HighlightSheet({ id, dir, onDone }: { id: string; dir: Dir; onDo
   const remove = () => {
     highlightsStore.update((list) => list.filter((x) => x.id !== id))
     onDone()
+    toastUndo('أُزيل التمييز', () => highlightsStore.update((list) => (list.some((x) => x.id === h.id) ? list : [...list, h])))
   }
   return (
     <Sheet title="تمييز" onClose={onDone}>
