@@ -1,4 +1,4 @@
-import { holdToast, releaseToast, undoToast, useToast } from '../state/toast'
+import { holdToast, releaseToast, runToastAction, useToast } from '../state/toast'
 
 export function Toaster() {
   const msg = useToast()
@@ -14,9 +14,9 @@ export function Toaster() {
       onBlur={releaseToast}
     >
       {msg?.text}
-      {msg?.undo && (
-        <button type="button" onClick={undoToast}>
-          تراجع
+      {msg?.action && (
+        <button type="button" onClick={runToastAction}>
+          {msg.action.label}
         </button>
       )}
     </div>

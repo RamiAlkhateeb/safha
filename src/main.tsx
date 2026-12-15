@@ -17,6 +17,9 @@ import './styles/tokens.css'
 import './styles/global.css'
 import './styles/reader.css'
 import { App } from './app/App'
+import { startApp } from './state/pwa'
+
+startApp()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

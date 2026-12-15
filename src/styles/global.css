@@ -360,6 +360,57 @@ mark.p {
   color: var(--muted);
   padding-block: 24px;
 }
+
+/* the offer to install the app (InstallHint): its words, the install button, and the close button in the corner */
+.install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px 12px;
+  margin-block-start: 20px;
+  padding-block: 14px;
+  padding-inline: 16px 6px;
+  border-radius: var(--radius);
+  background: var(--chip);
+}
+.install h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.install p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.install p svg {
+  display: inline;
+  vertical-align: -3px;
+  color: var(--ink);
+}
+.install .go {
+  inline-size: auto;
+  margin: 0;
+  min-block-size: 44px;
+  padding-inline: 22px;
+  font-size: 16px;
+}
+.install-close {
+  align-self: start;
+  margin-block: -8px;
+  color: var(--muted);
+}
+/* on a phone the button goes under the words, which keep the width */
+@media (max-width: 520px) {
+  .install {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .install .go {
+    grid-row: 2;
+    justify-self: start;
+  }
+}
 .foot {
   color: var(--muted);
   font-size: 13px;

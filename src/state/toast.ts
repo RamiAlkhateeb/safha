@@ -1,12 +1,12 @@
-// One short message at a time at the bottom of the screen (Toaster in src/components/Toaster.tsx shows it). After
-// something is removed, the message carries an Undo button.
+// One short message at a time at the bottom of the screen (Toaster in src/components/Toaster.tsx shows it). It can
+// carry one button: Undo after something is removed, Update when a new version is ready.
 import { useSyncExternalStore } from 'react'
 
 export interface ToastMessage {
   text: string
   id: number
-  /** Puts back what was just removed; the message offers it as "تراجع" */
-  undo?: () => void
+  /** The message's button, e.g. "تراجع" that puts back what was just removed */
+  action?: { label: string; run: () => void }
 }
 
 let message: ToastMessage | null = null
@@ -28,18 +28,21 @@ export function toast(text: string, ms = 2600) {
   hideIn(ms)
 }
 
-/** A message with an Undo button, after something was removed. It stays longer, so there is time to reach the button */
-export function toastUndo(text: string, undo: () => void, ms = 6000) {
-  message = { text, id: Date.now(), undo }
+/** A message with a button. It stays longer, so there is time to reach the button */
+export function toastAction(text: string, label: string, run: () => void, ms = 6000) {
+  message = { text, id: Date.now(), action: { label, run } }
   emit()
   hideIn(ms)
 }
 
-/** Runs the message's undo, once, and clears the message */
-export function undoToast() {
-  const undo = message?.undo
+/** A message with an Undo button, after something was removed */
+export const toastUndo = (text: string, undo: () => void, ms?: number) => toastAction(text, 'تراجع', undo, ms)
+
+/** Runs the message's action, once, and clears the message */
+export function runToastAction() {
+  const run = message?.action?.run
   clearToast()
-  undo?.()
+  run?.()
 }
 
 /** Keeps the message on screen while a finger, the pointer or the keyboard is on it */
