@@ -17,6 +17,7 @@
   --dim: #77726a;
   --rl: #e8e4dc;
   --panel: #ffffff;
+  --sheet-shadow: rgba(20, 18, 15, 0.16);
   color-scheme: light;
 }
 .reader[data-paper='ivory'] {
@@ -25,6 +26,7 @@
   --dim: #7d6b57;
   --rl: #e4d8bf;
   --panel: #fbf6ea;
+  --sheet-shadow: rgba(63, 50, 38, 0.18);
   color-scheme: light;
 }
 .reader[data-paper='grey'] {
@@ -33,6 +35,7 @@
   --dim: #b0aba2;
   --rl: #55555a;
   --panel: #2e2e30;
+  --sheet-shadow: rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }
 .reader[data-paper='black'] {
@@ -41,6 +44,7 @@
   --dim: #8a847b;
   --rl: #2a2a2a;
   --panel: #141414;
+  --sheet-shadow: rgba(0, 0, 0, 0.8);
   color-scheme: dark;
 }
 .reader .sheet {
@@ -256,6 +260,19 @@
   color: var(--tx);
   margin-block-end: 0.5em;
 }
+/* A hidden copy of the page, where the engine lays out other chapters to count the book's pages */
+.flow.probe {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+/* An empty column the engine puts before the end note on a spread, so the note opens the next screen */
+.skip-col {
+  break-before: column;
+}
 
 /* Scroll mode: one long page */
 .reader.scroll .stage {
@@ -265,6 +282,10 @@
 .reader.scroll .flow {
   block-size: auto;
   padding-block-end: 30vh;
+}
+/* Tall enough to scroll to the top of the screen, which is where the book counts as finished */
+.reader.scroll .endnote {
+  min-block-size: 70vh;
 }
 
 .ribbon {
@@ -443,7 +464,7 @@
   color: var(--dim);
 }
 .papers button {
-  min-block-size: 56px;
+  min-block-size: 48px;
   font-weight: 600;
 }
 .papers button[data-v='white'] {
@@ -498,6 +519,36 @@
 .steps i.on {
   background: var(--tx);
   transform: scale(1.4);
+}
+/* "المزيد" in the text sheet: opens line spacing, margins, layout and alignment below it */
+.more {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 52px;
+  border-block-start: 1px solid var(--rl);
+  font-weight: 600;
+  font-size: 15px;
+}
+.more small {
+  flex: 1;
+  text-align: end;
+  color: var(--dim);
+  font-weight: 400;
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.more svg {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--dim);
+  transition: transform 0.2s;
+}
+.more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 .lines {
   display: flex;

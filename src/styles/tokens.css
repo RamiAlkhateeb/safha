@@ -11,6 +11,10 @@
   --on-accent: #ffffff;
   --error: #a8432b;
   --scrim: rgba(20, 18, 15, 0.45);
+  /* Lifts a sheet off a page that is not dimmed behind it */
+  --shadow: rgba(20, 18, 15, 0.16);
+  /* The toast is ink on paper turned over: its button takes the other scheme's accent */
+  --toast-action: #73cbbd;
 
   /* Highlight colours: the same on every paper, text on them stays dark */
   --hl-y: #f7e27a;
@@ -40,5 +44,7 @@
     --on-accent: #0b1f1c;
     --error: #ff9b80;
     --scrim: rgba(0, 0, 0, 0.6);
+    --shadow: rgba(0, 0, 0, 0.6);
+    --toast-action: #0f5a52;
   }
 }

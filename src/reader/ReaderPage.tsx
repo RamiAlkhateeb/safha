@@ -5,17 +5,18 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Mous
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { duration, pageOf, percent } from '../domain/format'
-import { FACES, LINE_HEIGHTS, MARGINS, TEXT_SIZES, bookProgress, minutesLeft, minutesLeftInBook, paperFor } from '../domain/reading'
+import { FACES, LINE_HEIGHTS, MARGINS, TEXT_SIZES, bookProgress, minutesLeft, paperFor } from '../domain/reading'
 import { dirOf, firstWords } from '../domain/text'
-import type { Book, HighlightColor } from '../domain/types'
+import type { Book, Highlight, HighlightColor } from '../domain/types'
 import { loadBook } from '../state/books'
 import { useStore } from '../state/persisted'
 import { bookmarksStore, highlightsStore, newId, positionsStore, prefsStore, settingsStore } from '../state/reading'
-import { clearToast, toast } from '../state/toast'
+import { clearToast, toast, toastUndo } from '../state/toast'
 import { useMediaQuery } from '../state/useMediaQuery'
 import { ContentsSheet, type ContentsTab } from './ContentsSheet'
 import { Paginator } from './engine'
 import { HighlightSheet } from './HighlightSheet'
+import { BookPages } from './pages'
 import { TextSheet } from './TextSheet'
 
 type OpenSheet = null | { kind: 'text' } | { kind: 'contents'; tab: ContentsTab } | { kind: 'highlight'; id: string }
@@ -26,6 +27,8 @@ const COLORS: { c: HighlightColor; label: string }[] = [
   { c: 'b', label: 'تمييز بالأزرق' },
   { c: 'p', label: 'تمييز بالوردي' },
 ]
+
+const marksKey = (marks: Highlight[]) => marks.map((h) => `${h.id}:${h.c}:${h.s}:${h.e}`).join()
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
@@ -47,6 +50,7 @@ export default function ReaderPage() {
   const settings = useStore(settingsStore)
   const prefs = useStore(prefsStore)
   const bookmarks = useStore(bookmarksStore)
+  const highlights = useStore(highlightsStore)
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
   const [book, setBook] = useState<Book | null | undefined>(undefined)
   const [ch, setCh] = useState(0)
@@ -62,10 +66,15 @@ export default function ReaderPage() {
   const stageRef = useRef<HTMLDivElement>(null)
   const flowRef = useRef<HTMLDivElement>(null)
   const engine = useRef<Paginator | null>(null)
+  const bookPages = useRef<BookPages | null>(null)
+  /** The chapter in the engine now: for a moment after a turn into the next one, `ch` is already ahead of it */
+  const laidOut = useRef(0)
   const chRef = useRef(0)
   chRef.current = ch
   const pending = useRef<{ off?: number; end?: boolean }>({})
   const lastSel = useRef<{ s: number; e: number; text: string } | null>(null)
+  /** The highlights painted on the page, as a key (marksKey): when the store changes, the chapter is painted again */
+  const painted = useRef('')
   const dir = dirOf(book?.lang)
 
   // ---- open the book at its saved place (or at ?ch=&off= from a highlight) ----
@@ -117,13 +126,18 @@ export default function ReaderPage() {
         at: Date.now(),
       },
     }))
+    bookPages.current?.update()
     setTick((t) => t + 1)
   }
 
   useEffect(() => {
     if (!book || !stageRef.current || !flowRef.current) return
-    engine.current = new Paginator(stageRef.current, flowRef.current, dirOf(book.lang), () => onChange.current())
+    const paginator = new Paginator(stageRef.current, flowRef.current, dirOf(book.lang), () => onChange.current())
+    engine.current = paginator
+    bookPages.current = new BookPages(paginator, (i) => chapterHTML(book, i), book.chapters.length, () => setTick((t) => t + 1))
     return () => {
+      bookPages.current?.stop()
+      bookPages.current = null
       engine.current = null
     }
   }, [book])
@@ -145,7 +159,10 @@ export default function ReaderPage() {
       const e = engine.current
       if (!e || !book) return
       e.setContent(chapterHTML(book, chRef.current))
-      for (const h of highlightsStore.get()) if (h.book === book.id && h.ch === chRef.current) e.mark(h.s, h.e, `hl ${h.c}`, h.id)
+      laidOut.current = chRef.current
+      const marks = highlightsStore.get().filter((h) => h.book === book.id && h.ch === chRef.current)
+      for (const h of marks) e.mark(h.s, h.e, `hl ${h.c}`, h.id)
+      painted.current = marksKey(marks)
       e.flow.querySelectorAll('img').forEach((img) => img.complete || img.addEventListener('load', () => relayoutSoon.current(), { once: true }))
       setSelecting(false)
       relayout(opts)
@@ -158,6 +175,12 @@ export default function ReaderPage() {
     showChapter(pending.current)
     pending.current = {}
   }, [book, ch, showChapter])
+
+  // a highlight added, recoloured, removed or put back (Undo, or another tab) is painted at once, keeping the place
+  const shownMarks = marksKey(highlights.filter((h) => h.book === book?.id && h.ch === ch))
+  useEffect(() => {
+    if (engine.current && shownMarks !== painted.current) showChapter({ off: engine.current.off })
+  }, [shownMarks, showChapter])
 
   // a new size, face, spacing, margin or layout keeps the first letter of the page on screen
   useEffect(() => {
@@ -334,7 +357,6 @@ export default function ReaderPage() {
     ])
     getSelection()?.removeAllRanges()
     lastSel.current = null
-    showChapter({ off: engine.current?.off })
     toast('تمّ التمييز · تجده في «التمييزات»')
   }
   const copy = async () => {
@@ -356,7 +378,7 @@ export default function ReaderPage() {
     if (!book || !e) return
     if (here) {
       bookmarksStore.update((list) => list.filter((m) => m.id !== here.id))
-      toast('أُزيلت العلامة')
+      toastUndo('أُزيلت العلامة', () => bookmarksStore.update((list) => (list.some((m) => m.id === here.id) ? list : [...list, here])))
     } else {
       const text = firstWords(e.textFrom(e.off, 300), 16)
       bookmarksStore.update((list) => [...list, { id: newId('b'), book: book.id, ch, chTitle: book.chapters[ch].title, off: e.off, text, at: Date.now() }])
@@ -379,10 +401,25 @@ export default function ReaderPage() {
   const chapter = book?.chapters[ch]
   const frac = e?.fraction() ?? 0
   const pageText = settings.mode === 'scroll' ? `${percent(frac)} من الفصل` : pageOf((e?.page ?? 0) + 1, e?.pages ?? 1)
-  const statusLines = book && chapter
-    ? [pageText, `${duration(minutesLeft(chapter.words, frac, dir))} حتى نهاية الفصل`, `${duration(minutesLeftInBook(book.chapters, ch, frac, dir))} حتى نهاية الكتاب`]
-    : ['']
+  // the corner: the page in the chapter, the time left in it, or the page in the whole book (none in scroll mode)
+  const inBook = settings.mode === 'pages' ? bookPages.current?.at(laidOut.current) : null
+  const statusLines: (string | null)[] =
+    book && chapter
+      ? [
+          settings.mode === 'pages' ? `${pageText} في الفصل` : pageText,
+          `${duration(minutesLeft(chapter.words, frac, dir))} حتى نهاية الفصل`,
+          settings.mode === 'pages' ? (inBook ? `${pageOf(inBook.page, inBook.pages)} في الكتاب` : 'جارٍ عدّ صفحات الكتاب…') : null,
+        ]
+      : ['']
+  const shownStatus = statusLines[prefs.status % 3] != null ? prefs.status % 3 : 0
+  const nextStatus = () => {
+    let next = (shownStatus + 1) % 3
+    if (statusLines[next] == null) next = (next + 1) % 3
+    prefsStore.update((p) => ({ ...p, status: next }))
+  }
   const pct = book ? percent(bookProgress(book.chapters, ch, frac)) : ''
+  // the text sheet shows the page as it will read, without the bars (they come back when it closes)
+  const bars = chrome && sheet?.kind !== 'text'
   const style = {
     '--face': FACES[settings.face].family,
     '--fs': `${TEXT_SIZES[settings.size]}px`,
@@ -392,7 +429,7 @@ export default function ReaderPage() {
 
   return (
     <div
-      className={`reader${chrome ? ' chrome' : ''}${settings.mode === 'scroll' ? ' scroll' : ''}`}
+      className={`reader${bars ? ' chrome' : ''}${settings.mode === 'scroll' ? ' scroll' : ''}`}
       data-paper={paperFor(settings, prefersDark)}
       style={style}
       onClick={onClick}
@@ -409,13 +446,13 @@ export default function ReaderPage() {
       </div>
       {here && <div className="ribbon" aria-hidden="true" />}
       <div className="status">
-        <button type="button" onClick={() => prefsStore.update((p) => ({ ...p, status: (p.status + 1) % 3 }))} title="اضغط للتبديل">
-          {statusLines[prefs.status % statusLines.length]}
+        <button type="button" onClick={nextStatus} title="اضغط للتبديل">
+          {statusLines[shownStatus]}
         </button>
         <span>{pct}</span>
       </div>
 
-      <div className="chrome-top" inert={!chrome}>
+      <div className="chrome-top" inert={!bars}>
         <button type="button" className="icon-btn" onClick={() => navigate('/')} aria-label="رجوع إلى المكتبة">
           <Icon name="back" />
         </button>
@@ -432,7 +469,7 @@ export default function ReaderPage() {
           <Icon name="bookmark" />
         </button>
       </div>
-      <div className="chrome-bot" inert={!chrome}>
+      <div className="chrome-bot" inert={!bars}>
         <div className="row">
           <b dir="auto">{chapter?.title}</b>
           <span className="grow" />
@@ -489,14 +526,7 @@ export default function ReaderPage() {
         />
       )}
       {book && sheet?.kind === 'highlight' && (
-        <HighlightSheet
-          id={sheet.id}
-          dir={dir}
-          onDone={() => {
-            setSheet(null)
-            showChapter({ off: engine.current?.off })
-          }}
-        />
+        <HighlightSheet id={sheet.id} dir={dir} onDone={() => setSheet(null)} />
       )}
     </div>
   )

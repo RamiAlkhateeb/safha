@@ -107,3 +107,137 @@ test('a laptop shows two pages side by side', async ({ page }) => {
   await expect(page.locator('.chap')).toBeVisible()
   await expect(page.locator('.flow')).toHaveCSS('column-count', '2')
 })
+
+test('progress starts at nothing, and the book is finished only past its last page', async ({ page }) => {
+  // On a laptop two pages show at once, so this book's first chapter fits on the first screen: that is still its start
+  await page.setViewportSize({ width: 1366, height: 800 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أضف كتابًا' }).click()
+  const md = `# كتاب قصير\n\n## الأول\n\nنص قصير.\n\n## الثاني\n\n${'نص الفصل الثاني. '.repeat(30)}`
+  await page.locator('input[type="file"]').setInputFiles({ name: 'short.md', mimeType: 'text/markdown', buffer: Buffer.from(md) })
+  await expect(page.locator('.chap')).toHaveText('الأول')
+  const progress = () =>
+    page.evaluate(() => {
+      const last = JSON.parse(localStorage.getItem('safha:prefs:v1')!).last as string
+      return JSON.parse(localStorage.getItem('safha:positions:v1')!)[last].pct as number
+    })
+  await expect(page.locator('.status span')).toHaveText('٠٪')
+  expect(await progress()).toBe(0)
+
+  // the last chapter fits on a screen too, but the end note opens the next one: only turning there finishes the book
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('.chap')).toHaveText('الثاني')
+  await expect.poll(progress).toBeGreaterThan(0)
+  expect(await progress()).toBeLessThan(1)
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(progress).toBe(1)
+  await page.goto('./')
+  await expect(page.getByRole('link', { name: /كتاب قصير.*انتهيت/ })).toBeVisible()
+
+  // the band says so, without a chapter or time left, and offers to start again from the first page
+  const hero = page.locator('.hero')
+  await expect(hero).toContainText('انتهيت من قراءته')
+  await expect(hero).not.toContainText('حتى نهاية الفصل')
+  await hero.getByRole('link', { name: 'اقرأه من جديد' }).click()
+  await expect(page.locator('.chap')).toHaveText('الأول')
+  await expect.poll(progress).toBe(0)
+})
+
+test('a removed highlight, bookmark or book comes back with Undo', async ({ page }) => {
+  await page.goto('./read/mutanabbi')
+  await expect(page.locator('.bayt').first()).toBeVisible()
+  await page.evaluate(() => {
+    const r = document.createRange()
+    r.selectNodeContents(document.querySelector('.bayt .sadr')!)
+    getSelection()!.removeAllRanges()
+    getSelection()!.addRange(r)
+  })
+  await page.getByRole('button', { name: 'تمييز بالأصفر' }).click()
+  await page.locator('.flow mark').click()
+  await page.getByRole('button', { name: 'إزالة التمييز' }).click()
+  await expect(page.locator('.flow mark')).toHaveCount(0)
+  await page.getByRole('button', { name: 'تراجع' }).click()
+  await expect(page.locator('.flow mark.y')).toHaveText('على قدرِ أهلِ العزمِ تأتي العزائمُ')
+
+  await page.mouse.click(195, 420)
+  const bookmark = page.getByRole('button', { name: 'علامة على هذه الصفحة' })
+  await bookmark.click()
+  await bookmark.click()
+  await expect(page.locator('.ribbon')).toHaveCount(0)
+  await page.getByRole('button', { name: 'تراجع' }).click()
+  await expect(page.locator('.ribbon')).toBeVisible()
+
+  // an added book deleted from the library comes back with its highlights
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أضف كتابًا' }).click()
+  await page.getByRole('button', { name: 'جرّب ملف Markdown تجريبيًّا' }).click()
+  await expect(page.locator('.chrome-title')).toHaveText('عادات صغيرة للقراءة')
+  await page.evaluate(() => {
+    const r = document.createRange()
+    r.selectNodeContents(document.querySelector('.flow em')!)
+    getSelection()!.removeAllRanges()
+    getSelection()!.addRange(r)
+  })
+  await page.getByRole('button', { name: 'تمييز بالأزرق' }).click()
+  await page.goto('./')
+  const card = page.getByRole('link', { name: /عادات صغيرة للقراءة/ })
+  await page.getByRole('button', { name: 'حذف' }).click()
+  await expect(card).toHaveCount(0)
+  await page.getByRole('button', { name: 'تراجع' }).click()
+  await expect(card).toBeVisible()
+  await page.getByRole('tab', { name: 'التمييزات' }).click()
+  await expect(page.locator('.hl-card')).toHaveCount(2)
+})
+
+test('the text sheet is short, keeps the page in view, and opens the rest under "المزيد"', async ({ page }) => {
+  await page.goto('./read/kalila')
+  await expect(page.locator('.chap')).toBeVisible()
+  await page.mouse.click(195, 420)
+  await page.getByRole('button', { name: 'إعدادات النص والصفحة' }).click()
+  const sheet = page.getByRole('dialog', { name: 'النص والصفحة' })
+  await expect(sheet).toBeVisible()
+
+  // it covers less than half of the screen, and a change shows on the page above it at once
+  expect((await sheet.boundingBox())!.y).toBeGreaterThan(844 / 2)
+  const size = () => page.locator('.flow').evaluate((el) => getComputedStyle(el).fontSize)
+  const before = await size()
+  await page.getByRole('button', { name: 'تكبير النص' }).click()
+  await expect.poll(size).not.toBe(before)
+
+  // a tap on the page above closes it, without turning the page
+  await page.mouse.click(30, 200)
+  await expect(sheet).toBeHidden()
+  expect(await pageInChapter(page)).toBe('1')
+
+  // spacing, margins, layout and alignment are under "المزيد"
+  await page.getByRole('button', { name: 'إعدادات النص والصفحة' }).click()
+  await expect(page.getByRole('button', { name: 'تمرير' })).toBeHidden()
+  await page.getByRole('button', { name: 'المزيد' }).click()
+  await page.getByRole('button', { name: 'تمرير' }).click()
+  await expect(page.locator('.reader')).toHaveClass(/scroll/)
+})
+
+test('the corner shows the page in the whole book, counted across chapters', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أضف كتابًا' }).click()
+  const chapter = (n: number) => `## الفصل ${n}\n\n${'كلام في هذا الفصل يملأ بضع صفحات. '.repeat(60)}\n\n`
+  const md = `# كتاب الصفحات\n\n${[1, 2, 3].map(chapter).join('')}`
+  await page.locator('input[type="file"]').setInputFiles({ name: 'pages.md', mimeType: 'text/markdown', buffer: Buffer.from(md) })
+  await expect(page.locator('.chap')).toHaveText('الفصل 1')
+  await page.evaluate(() => document.fonts.ready)
+
+  // the corner opens on the time left in the chapter; a tap shows the page in the book
+  const corner = page.locator('.status button')
+  await corner.click()
+  await expect(corner).toHaveText(/^صفحة ١ من [٠-٩]+ في الكتاب$/)
+  const arabic = new Intl.NumberFormat('ar-u-nu-arab')
+  const total = Number((await corner.innerText()).match(/من ([٠-٩]+)/)![1].replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))
+  expect(total).toBeGreaterThan(3)
+
+  // every turn is the next page of the book, from one chapter into the next, up to the end note
+  for (let n = 2; n <= total; n++) {
+    await page.keyboard.press('ArrowLeft')
+    await expect(corner).toHaveText(`صفحة ${arabic.format(n)} من ${arabic.format(total)} في الكتاب`)
+  }
+  await expect(page.locator('.endnote')).toBeInViewport()
+})

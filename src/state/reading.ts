@@ -14,7 +14,7 @@ export const bookmarksStore = createPersistedStore<Bookmark[]>('safha:bookmarks:
 export interface Prefs {
   /** The book on the library's "continue" card */
   last: string | null
-  /** Which line the status corner shows: 0 page, 1 time left in chapter, 2 time left in book */
+  /** Which line the status corner shows: 0 page in the chapter, 1 time left in the chapter, 2 page in the book */
   status: number
   /** The first-visit tip in the reader was shown */
   tip: boolean
@@ -28,13 +28,33 @@ export const prefsStore = createPersistedStore<Prefs>('safha:prefs:v1', { last: 
 
 export const newId = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 
-/** Forgets everything kept about a book (when an added book is removed) */
-export function forgetBook(id: string) {
+/** Forgets everything kept about a book (when an added book is removed). Returns a function that puts it back (Undo) */
+export function forgetBook(id: string): () => void {
+  let place: Position | undefined
+  let marks: Highlight[] = []
+  let pages: Bookmark[] = []
+  let wasLast = false
   positionsStore.update((p) => {
-    const { [id]: _gone, ...rest } = p
+    const { [id]: gone, ...rest } = p
+    place = gone
     return rest
   })
-  highlightsStore.update((h) => h.filter((x) => x.book !== id))
-  bookmarksStore.update((b) => b.filter((x) => x.book !== id))
-  prefsStore.update((p) => (p.last === id ? { ...p, last: null } : p))
+  highlightsStore.update((h) => {
+    marks = h.filter((x) => x.book === id)
+    return h.filter((x) => x.book !== id)
+  })
+  bookmarksStore.update((b) => {
+    pages = b.filter((x) => x.book === id)
+    return b.filter((x) => x.book !== id)
+  })
+  prefsStore.update((p) => {
+    wasLast = p.last === id
+    return wasLast ? { ...p, last: null } : p
+  })
+  return () => {
+    if (place) positionsStore.update((p) => ({ ...p, [id]: place! }))
+    if (marks.length) highlightsStore.update((h) => [...h.filter((x) => x.book !== id), ...marks])
+    if (pages.length) bookmarksStore.update((b) => [...b.filter((x) => x.book !== id), ...pages])
+    if (wasLast) prefsStore.update((p) => (p.last === null ? { ...p, last: id } : p))
+  }
 }

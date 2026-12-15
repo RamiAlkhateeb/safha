@@ -21,10 +21,19 @@ export class Paginator {
   off = 0
   /** Columns per screen: 1 on a phone, 2 on a wide screen */
   n = 1
+  /**
+   * What the page breaks depend on: screen size, columns and typography ('scroll' when there are no pages). A page
+   * count made under another value is stale. (Fonts are not in it: count() waits for the ones a chapter needs.)
+   */
+  geometry = ''
   private colW = 0
   private gap = 0
   private step = 0
   private mode: LayoutMode = 'pages'
+  /** Text lengths: the reader's heading before the chapter, its end note after the book's last chapter, and all */
+  private head = 0
+  private tail = 0
+  private total = 0
   readonly stage: HTMLElement
   readonly flow: HTMLElement
   private readonly dir: Dir
@@ -39,6 +48,10 @@ export class Paginator {
 
   setContent(html: string) {
     this.flow.innerHTML = html
+    const length = (node: Node | null) => node?.textContent?.length ?? 0
+    this.head = length(this.flow.querySelector('.chap'))
+    this.tail = length(this.flow.querySelector('.endnote'))
+    this.total = length(this.flow)
   }
 
   layout({ mode, margin, keep, end }: LayoutOptions) {
@@ -46,8 +59,10 @@ export class Paginator {
     this.mode = mode
     const { stage, flow } = this
     stage.scrollLeft = 0
+    flow.querySelector('.skip-col')?.remove()
     if (mode === 'scroll') {
       flow.style.cssText = ''
+      this.geometry = 'scroll'
       this.pages = 1
       this.page = 0
       stage.scrollTop = 0
@@ -67,13 +82,54 @@ export class Paginator {
     this.step = W + this.gap
     Object.assign(flow.style, { width: `${W}px`, height: `${H}px`, columnCount: String(this.n), columnGap: `${this.gap}px` })
     flow.style.setProperty('--page-h', `${H}px`)
+    const css = getComputedStyle(flow)
+    this.geometry = [W, H, this.n, this.gap, flow.classList.contains('justify'), css.fontFamily, css.fontSize, css.lineHeight].join('|')
+    this.pages = this.pagesOf(flow)
+    const page = end ? this.pages - 1 : target > 0 ? this.pageOfOffset(target) : 0
+    this.go(page, false)
+  }
+
+  /** Pages the content of a flow laid out as this one takes, in screens */
+  private pagesOf(flow: HTMLElement): number {
+    // On a spread the end note opens a screen of its own instead of sitting beside the last page of text, so the book
+    // is finished (fraction() reaches 1) only by turning past its last page, as on a phone
+    const note = this.n > 1 ? flow.querySelector('.endnote') : null
+    if (note && this.colOf(note.getClientRects()[0] ?? note.getBoundingClientRect(), flow) % this.n) {
+      const skip = document.createElement('div')
+      skip.className = 'skip-col'
+      note.before(skip)
+    }
     const marker = document.createElement('span')
     marker.textContent = '\u200b'
     flow.appendChild(marker)
-    this.pages = Math.max(1, Math.ceil((this.colOf(marker.getBoundingClientRect()) + 1) / this.n))
+    const pages = Math.max(1, Math.ceil((this.colOf(marker.getBoundingClientRect(), flow) + 1) / this.n))
     marker.remove()
-    const page = end ? this.pages - 1 : target > 0 ? this.pageOfOffset(target) : 0
-    this.go(page, false)
+    return pages
+  }
+
+  /**
+   * How many pages another chapter takes at the current layout: laid out off screen in a hidden copy of the flow, once
+   * its pictures have their sizes and the fonts it calls for have loaded. For the book's page count (pages.ts); 0 in
+   * scroll mode.
+   */
+  async count(html: string): Promise<number> {
+    if (this.mode === 'scroll') return 0
+    const probe = this.flow.cloneNode(false) as HTMLElement
+    probe.classList.remove('anim')
+    probe.classList.add('probe')
+    probe.style.transform = 'none'
+    probe.setAttribute('aria-hidden', 'true')
+    probe.inert = true
+    probe.innerHTML = html
+    this.stage.appendChild(probe)
+    try {
+      void probe.offsetWidth // lays it out, which starts loading any font face its text needs
+      await Promise.all([...probe.querySelectorAll('img')].map((img) => img.decode().catch(() => undefined)))
+      await document.fonts?.ready
+      return this.pagesOf(probe)
+    } finally {
+      probe.remove()
+    }
   }
 
   go(page: number, animate = true) {
@@ -112,13 +168,18 @@ export class Paginator {
     this.onChange()
   }
 
-  /** How far through the chapter the screen is, 0..1 */
+  /**
+   * How much of the chapter comes before the screen, 0..1, counted in letters up to the first one on screen. The first
+   * page is 0 even when the whole chapter fits on it, and the last page is short of 1: a chapter is read once the reader
+   * turns past it. 1 is reached only on the end note, the screen after the book's last page.
+   */
   fraction(): number {
-    if (this.mode === 'scroll') {
-      const max = this.stage.scrollHeight - this.stage.clientHeight
-      return max > 0 ? Math.min(1, this.stage.scrollTop / max) : 1
-    }
-    return this.pages > 1 ? this.page / (this.pages - 1) : 1
+    const end = this.total - this.tail
+    const body = end - this.head
+    // a last page with a picture and no letters is past all the text, but the book ends only with the end note
+    if (this.tail && this.off >= end) return this.isOnScreen(end) ? 1 : 0.999
+    if (body <= 0) return 0
+    return Math.min(1, Math.max(0, (this.off - this.head) / body))
   }
 
   /** Is this offset on the screen now? (bookmarks) */
@@ -155,8 +216,7 @@ export class Paginator {
 
   /** The text from an offset, skipping the chapter heading (for snippets) */
   textFrom(off: number, length: number): string {
-    const head = this.flow.querySelector('.chap')?.textContent?.length ?? 0
-    const from = Math.max(off, head)
+    const from = Math.max(off, this.head)
     return (this.flow.textContent ?? '').slice(from, from + length)
   }
 
@@ -201,8 +261,8 @@ export class Paginator {
   }
 
   /** Column index of a rectangle, counted from the start edge (the right in Arabic) */
-  private colOf(rect: DOMRect): number {
-    const f = this.flow.getBoundingClientRect()
+  private colOf(rect: DOMRect, flow = this.flow): number {
+    const f = flow.getBoundingClientRect()
     const dx = this.dir === 'rtl' ? f.right - rect.right : rect.left - f.left
     return Math.max(0, Math.floor((dx + 2) / (this.colW + this.gap)))
   }
