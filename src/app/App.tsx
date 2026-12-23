@@ -6,11 +6,30 @@ import LibraryPage from '../library/LibraryPage'
 // The reader (and the Markdown parser it pulls in for the free books) loads only when a book opens
 const ReaderPage = lazy(() => import('../reader/ReaderPage'))
 
+/**
+ * In place of a screen that failed: the reader's files or a book's text did not load, or its storage can't be read. A
+ * reload is what tries again, as the browser remembers a script that failed to load.
+ */
+function Failed() {
+  return (
+    <div className="missing" role="alert">
+      <h1>تعذّر فتح هذه الصفحة</h1>
+      <p>تحقّق من الاتصال، ثم حاول مرة أخرى.</p>
+      <button type="button" className="go solid" onClick={() => location.reload()}>
+        حاول مرة أخرى
+      </button>
+      <Link className="link-btn" to="/" replace>
+        إلى المكتبة
+      </Link>
+    </div>
+  )
+}
+
 function NotFound() {
   return (
     <div className="missing">
       <h1>هذه الصفحة غير موجودة</h1>
-      <Link className="go solid" to="/">
+      <Link className="go solid" to="/" replace>
         إلى المكتبة
       </Link>
     </div>
@@ -19,16 +38,21 @@ function NotFound() {
 
 const router = createBrowserRouter(
   [
-    { path: '/', element: <LibraryPage /> },
     {
-      path: '/read/:bookId',
-      element: (
-        <Suspense fallback={null}>
-          <ReaderPage />
-        </Suspense>
-      ),
+      errorElement: <Failed />,
+      children: [
+        { path: '/', element: <LibraryPage /> },
+        {
+          path: '/read/:bookId',
+          element: (
+            <Suspense fallback={null}>
+              <ReaderPage />
+            </Suspense>
+          ),
+        },
+        { path: '*', element: <NotFound /> },
+      ],
     },
-    { path: '*', element: <NotFound /> },
   ],
   { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' },
 )

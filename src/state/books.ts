@@ -5,6 +5,7 @@ import { getUpload } from './library'
 
 const cache = new Map<string, Book>()
 
+/** null when there is no such book (or it was deleted); fails when the browser can't load its text or read its storage */
 export async function loadBook(id: string): Promise<Book | null> {
   const hit = cache.get(id)
   if (hit) return hit
@@ -16,7 +17,7 @@ export async function loadBook(id: string): Promise<Book | null> {
     const { parseMarkdown } = await import('../import/markdown')
     book = { ...meta, chapters: parseMarkdown(text, meta.title).chapters }
   } else {
-    book = (await getUpload(id).catch(() => undefined)) ?? null
+    book = (await getUpload(id)) ?? null
   }
   if (book) cache.set(id, book)
   return book

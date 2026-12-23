@@ -45,33 +45,10 @@ export function hideSeed(id: string): () => void {
 /** Puts every deleted free book back in the library */
 export const showSeeds = () => prefsStore.update((p) => ({ ...p, hidden: [] }))
 
-/** Forgets everything kept about a book (when an added book is removed). Returns a function that puts it back (Undo) */
-export function forgetBook(id: string): () => void {
-  let place: Position | undefined
-  let marks: Highlight[] = []
-  let pages: Bookmark[] = []
-  let wasLast = false
-  positionsStore.update((p) => {
-    const { [id]: gone, ...rest } = p
-    place = gone
-    return rest
-  })
-  highlightsStore.update((h) => {
-    marks = h.filter((x) => x.book === id)
-    return h.filter((x) => x.book !== id)
-  })
-  bookmarksStore.update((b) => {
-    pages = b.filter((x) => x.book === id)
-    return b.filter((x) => x.book !== id)
-  })
-  prefsStore.update((p) => {
-    wasLast = p.last === id
-    return wasLast ? { ...p, last: null } : p
-  })
-  return () => {
-    if (place) positionsStore.update((p) => ({ ...p, [id]: place! }))
-    if (marks.length) highlightsStore.update((h) => [...h.filter((x) => x.book !== id), ...marks])
-    if (pages.length) bookmarksStore.update((b) => [...b.filter((x) => x.book !== id), ...pages])
-    if (wasLast) prefsStore.update((p) => (p.last === null ? { ...p, last: id } : p))
-  }
+/** Forgets everything kept about a book (when an added book is erased) */
+export function forgetBook(id: string) {
+  positionsStore.update(({ [id]: _gone, ...rest }) => rest)
+  highlightsStore.update((h) => h.filter((x) => x.book !== id))
+  bookmarksStore.update((b) => b.filter((x) => x.book !== id))
+  prefsStore.update((p) => (p.last === id ? { ...p, last: null } : p))
 }

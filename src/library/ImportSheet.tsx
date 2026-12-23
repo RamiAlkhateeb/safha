@@ -1,11 +1,12 @@
 // Add a book: choose or drop an EPUB or Markdown file. It is parsed in the browser (src/import/), saved in IndexedDB
-// and opened. Nothing is uploaded.
+// and opened. A file that was added before opens the book it made. Nothing is uploaded.
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
-import { saveUpload } from '../state/library'
+import { restoreUpload, sameUpload, saveUpload } from '../state/library'
 import { prefsStore } from '../state/reading'
+import { toast } from '../state/toast'
 
 export function ImportSheet({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
@@ -21,14 +22,20 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
       const { importFile, ImportError } = await import('../import/index')
       try {
         const book = await importFile(file)
+        let id = book.id
         try {
-          await saveUpload(book)
+          const same = await sameUpload(book)
+          if (same) {
+            id = same.id
+            if (same.deleted != null) await restoreUpload(id)
+            toast(same.deleted == null ? 'هذا الكتاب في مكتبتك من قبل' : 'عاد الكتاب من المحذوفة، بمكانك وتمييزاتك فيه', 4200)
+          } else await saveUpload(book)
         } catch {
           throw new ImportError('تعذّر حفظ الكتاب: مساحة التخزين في المتصفح ممتلئة أو محجوبة.')
         }
-        prefsStore.update((p) => ({ ...p, last: book.id }))
+        prefsStore.update((p) => ({ ...p, last: id }))
         onClose()
-        navigate(`/read/${book.id}`)
+        navigate(`/read/${id}`)
       } catch (e) {
         setError(e instanceof ImportError ? e.message : 'تعذّر فتح هذا الملف.')
       }

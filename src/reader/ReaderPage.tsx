@@ -2,7 +2,7 @@
 // swipe turns the page (for an Arabic book the next page is on the left, as in a printed Arabic book). Selecting text
 // offers highlight colours and Copy. Settings, contents and highlights open in sheets.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { duration, pageOf, percent } from '../domain/format'
 import { FACES, LINE_HEIGHTS, MARGINS, TEXT_SIZES, bookProgress, minutesLeft, paperFor } from '../domain/reading'
@@ -47,12 +47,15 @@ export default function ReaderPage() {
   const { bookId = '' } = useParams()
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const { key: visit } = useLocation()
   const settings = useStore(settingsStore)
   const prefs = useStore(prefsStore)
   const bookmarks = useStore(bookmarksStore)
   const highlights = useStore(highlightsStore)
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
   const [book, setBook] = useState<Book | null | undefined>(undefined)
+  /** Why the book could not be loaded: thrown on render, for the router's error screen */
+  const [failed, setFailed] = useState<{ error: unknown } | null>(null)
   const [ch, setCh] = useState(0)
   const [chrome, setChrome] = useState(false)
   const [sheet, setSheet] = useState<OpenSheet>(null)
@@ -77,11 +80,22 @@ export default function ReaderPage() {
   const painted = useRef('')
   const dir = dirOf(book?.lang)
 
+  // Leaving goes back to the library the book was opened from, so the Back button there does not open the book again. A
+  // book opened from its address (its visit has the key "default") has no library behind it: the library replaces it
+  const leaving = useRef(false)
+  const leave = useCallback(() => {
+    if (leaving.current) return
+    leaving.current = true
+    if (visit === 'default') void navigate('/', { replace: true })
+    else void navigate(-1)
+  }, [visit, navigate])
+
   // ---- open the book at its saved place (or at ?ch=&off= from a highlight) ----
   useEffect(() => {
     let alive = true
     setBook(undefined)
-    void loadBook(bookId).then((b) => {
+    setFailed(null)
+    const opened = (b: Book | null) => {
       if (!alive) return
       if (!b) return setBook(null)
       const saved = positionsStore.get()[b.id]
@@ -91,7 +105,8 @@ export default function ReaderPage() {
       setCh(Math.min(Math.max(0, Math.floor(start.ch)), b.chapters.length - 1))
       setBook(b)
       prefsStore.update((p) => ({ ...p, last: b.id }))
-    })
+    }
+    loadBook(bookId).then(opened, (error: unknown) => alive && setFailed({ error }))
     return () => {
       alive = false
     }
@@ -315,13 +330,13 @@ export default function ReaderPage() {
       else if (e.key === 'Escape') {
         if (engine.current?.selection()) getSelection()?.removeAllRanges()
         else if (chrome) setChrome(false)
-        else navigate('/')
+        else leave()
       } else return
       e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [book, sheet, chrome, dir, turn, navigate])
+  }, [book, sheet, chrome, dir, turn, leave])
 
   // ---- selection: the bar appears while text is selected ----
   useEffect(() => {
@@ -400,14 +415,15 @@ export default function ReaderPage() {
     }
   }
 
+  if (failed) throw failed.error
   if (book === null) {
     return (
       <div className="missing">
         <h1>لم نجد هذا الكتاب</h1>
         <p>ربما حُذف من هذا الجهاز.</p>
-        <Link className="go solid" to="/">
+        <button type="button" className="go solid" onClick={leave}>
           إلى المكتبة
-        </Link>
+        </button>
       </div>
     )
   }
@@ -467,7 +483,7 @@ export default function ReaderPage() {
       </div>
 
       <div className="chrome-top" inert={!bars}>
-        <button type="button" className="icon-btn" onClick={() => navigate('/')} aria-label="رجوع إلى المكتبة">
+        <button type="button" className="icon-btn" onClick={leave} aria-label="رجوع إلى المكتبة">
           <Icon name="back" />
         </button>
         <div className="chrome-title" dir="auto">

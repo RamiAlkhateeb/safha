@@ -293,12 +293,28 @@ svg {
   align-self: flex-start;
   min-block-size: 32px;
 }
-.restore {
+.link-btn {
   min-block-size: 44px;
-  margin-block-start: 12px;
   color: var(--accent);
   font-size: 14px;
   font-weight: 600;
+}
+.link-btn.quiet {
+  color: var(--muted);
+}
+.link-btn.danger {
+  color: var(--error);
+}
+.shelf + .link-btn {
+  margin-block-start: 12px;
+}
+.shelf-error {
+  margin-block-end: 14px;
+}
+.shelf-error p {
+  margin: 0;
+  color: var(--error);
+  font-size: 14px;
 }
 .add-tile {
   aspect-ratio: 2 / 3;
@@ -642,6 +658,39 @@ mark.p {
   margin-block: 14px 0;
 }
 
+/* the deleted books (DeletedSheet): a small cover, then the title, the days left and the two buttons */
+.deleted {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.deleted li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  padding-block: 14px 6px;
+  border-block-start: 1px solid var(--line);
+}
+.deleted b,
+.deleted small {
+  display: block;
+}
+.deleted b {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.deleted small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.deleted-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
 /* ---------- toast ---------- */
 .toast {
   position: fixed;
@@ -683,6 +732,13 @@ mark.p {
   text-align: center;
   padding: 24px;
   gap: 4px;
+}
+.missing p {
+  margin: 0;
+}
+.missing .link-btn {
+  display: grid;
+  place-items: center;
 }
 .missing h1 {
   font: 700 26px/1.4 var(--bookish);
