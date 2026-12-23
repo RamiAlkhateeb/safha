@@ -20,14 +20,30 @@ export interface Prefs {
   tip: boolean
   /** The library's offer to install the app was put away */
   installHint: boolean
+  /** Free books deleted from the library, by id (see hideSeed) */
+  hidden: string[]
 }
-export const prefsStore = createPersistedStore<Prefs>(
-  'safha:prefs:v1',
-  { last: null, status: 1, tip: false, installHint: false },
-  (raw) => ({ last: null, status: 1, tip: false, installHint: false, ...record<never>(raw) }),
-)
+const DEFAULT_PREFS: Prefs = { last: null, status: 1, tip: false, installHint: false, hidden: [] }
+export const prefsStore = createPersistedStore<Prefs>('safha:prefs:v1', DEFAULT_PREFS, (raw) => ({
+  ...DEFAULT_PREFS,
+  ...record<never>(raw),
+  hidden: list<string>(record<unknown>(raw).hidden),
+}))
 
 export const newId = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+
+/**
+ * Takes a free book off the library. Its text is part of the app, so it is hidden and not erased: the place, highlights
+ * and bookmarks in it are kept, and come back with it. Returns a function that puts it back (Undo)
+ */
+export function hideSeed(id: string): () => void {
+  const without = (hidden: string[]) => hidden.filter((x) => x !== id)
+  prefsStore.update((p) => ({ ...p, hidden: [...without(p.hidden), id] }))
+  return () => prefsStore.update((p) => ({ ...p, hidden: without(p.hidden) }))
+}
+
+/** Puts every deleted free book back in the library */
+export const showSeeds = () => prefsStore.update((p) => ({ ...p, hidden: [] }))
 
 /** Forgets everything kept about a book (when an added book is removed). Returns a function that puts it back (Undo) */
 export function forgetBook(id: string): () => void {

@@ -181,12 +181,70 @@ test('a removed highlight, bookmark or book comes back with Undo', async ({ page
   await page.getByRole('button', { name: 'تمييز بالأزرق' }).click()
   await page.goto('./')
   const card = page.getByRole('link', { name: /عادات صغيرة للقراءة/ })
-  await page.getByRole('button', { name: 'حذف' }).click()
+  await page.getByRole('button', { name: 'حذف «عادات صغيرة للقراءة»' }).click()
   await expect(card).toHaveCount(0)
   await page.getByRole('button', { name: 'تراجع' }).click()
   await expect(card).toBeVisible()
   await page.getByRole('tab', { name: 'التمييزات' }).click()
   await expect(page.locator('.hl-card')).toHaveCount(2)
+})
+
+test('a free book can be deleted, and put back with its place and highlights', async ({ page }) => {
+  await page.goto('./read/mutanabbi')
+  await expect(page.locator('.bayt').first()).toBeVisible()
+  await page.evaluate(() => {
+    const r = document.createRange()
+    r.selectNodeContents(document.querySelector('.bayt .sadr')!)
+    getSelection()!.removeAllRanges()
+    getSelection()!.addRange(r)
+  })
+  await page.getByRole('button', { name: 'تمييز بالأصفر' }).click()
+  await expect(page.locator('.flow mark.y')).toHaveCount(1)
+
+  await page.goto('./')
+  const card = page.getByRole('link', { name: /^من شعر المتنبي/ })
+  const hero = page.locator('.hero h1')
+  const remove = page.getByRole('button', { name: 'حذف «من شعر المتنبي»' })
+  const restore = page.getByRole('button', { name: 'أعد الكتب المجانية المحذوفة' })
+  await expect(hero).toHaveText('من شعر المتنبي')
+  await expect(restore).toHaveCount(0)
+
+  // Undo puts it back on its shelf and on the band
+  await remove.click()
+  await expect(card).toHaveCount(0)
+  await expect(hero).toHaveText('كليلة ودمنة')
+  await page.getByRole('button', { name: 'تراجع' }).click()
+  await expect(card).toBeVisible()
+  await expect(hero).toHaveText('من شعر المتنبي')
+  await expect(restore).toHaveCount(0)
+
+  // deleted for good, it stays away after a reload, and its highlights leave the list with it
+  await remove.click()
+  await page.reload()
+  await expect(page.getByRole('link', { name: /^كليلة ودمنة/ })).toBeVisible()
+  await expect(card).toHaveCount(0)
+  await page.getByRole('tab', { name: 'التمييزات' }).click()
+  await expect(page.locator('.empty')).toBeVisible()
+
+  // with every book deleted the library still opens, without the band
+  await page.getByRole('tab', { name: 'الكتب' }).click()
+  const left = page.getByRole('button', { name: /^حذف / })
+  for (let n = await left.count(); n > 0; n--) {
+    await left.first().click()
+    await expect(left).toHaveCount(n - 1)
+  }
+  await page.reload()
+  await expect(restore).toBeVisible()
+  await expect(page.locator('.hero')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'أضف كتابًا' })).toBeVisible()
+
+  // the free books can always be put back, as they were left
+  await restore.click()
+  await expect(left).toHaveCount(5)
+  await expect(restore).toHaveCount(0)
+  await expect(hero).toHaveText('من شعر المتنبي')
+  await page.getByRole('tab', { name: 'التمييزات' }).click()
+  await expect(page.locator('.hl-card')).toHaveCount(1)
 })
 
 test('the text sheet is short, keeps the page in view, and opens the rest under "المزيد"', async ({ page }) => {

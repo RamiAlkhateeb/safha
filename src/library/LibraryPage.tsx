@@ -1,5 +1,6 @@
 // The library (/): the book you're reading on a band in its cover's colour, then your added books and the free books,
-// and a tab with every highlight.
+// and a tab with every highlight. Any book can be deleted: an added one is erased from this device, a free one only
+// leaves the shelf and can be put back.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SEEDS } from '../books/catalog'
@@ -15,7 +16,7 @@ import { dropFromCache } from '../state/books'
 import { getUpload, removeUpload, saveUpload, useUploads } from '../state/library'
 import { useStore } from '../state/persisted'
 import { offerUpdate, useUpdateReady } from '../state/pwa'
-import { bookmarksStore, forgetBook, highlightsStore, positionsStore, prefsStore } from '../state/reading'
+import { bookmarksStore, forgetBook, hideSeed, highlightsStore, positionsStore, prefsStore, showSeeds } from '../state/reading'
 import { toast, toastUndo } from '../state/toast'
 import { ImportSheet } from './ImportSheet'
 import { InstallHint } from './InstallHint'
@@ -28,8 +29,10 @@ export default function LibraryPage() {
   const bookmarks = useStore(bookmarksStore)
   const [tab, setTab] = useState<'books' | 'highlights'>('books')
   const [importing, setImporting] = useState(false)
-  const all = [...uploads, ...SEEDS]
-  const current = all.find((b) => b.id === prefs.last) ?? SEEDS[0]
+  const seeds = SEEDS.filter((b) => !prefs.hidden.includes(b.id))
+  const all = [...uploads, ...seeds]
+  // none when every book was deleted
+  const current: BookMeta | undefined = all.find((b) => b.id === prefs.last) ?? seeds[0] ?? uploads[0]
   const kept = uploads.length > 0 || highlights.length > 0 || bookmarks.length > 0 || Object.keys(positions).length > 0
 
   // a new version of the app is offered here, never over a page being read
@@ -69,7 +72,7 @@ export default function LibraryPage() {
         </button>
       </header>
 
-      <Hero book={current} pos={positions[current.id]} />
+      {current && <Hero book={current} pos={positions[current.id]} />}
 
       <main className="wrap">
         <InstallHint kept={kept} />
@@ -87,12 +90,19 @@ export default function LibraryPage() {
             {uploads.length > 0 && mine}
             <section aria-labelledby="free-h">
               <h2 className="shelf-title" id="free-h">كتب مجانية</h2>
-              <p className="shelf-note">من كتب التراث العربي، متاحة للجميع.</p>
+              <p className="shelf-note">
+                {seeds.length ? 'من كتب التراث العربي، متاحة للجميع.' : 'حذفتها كلها من مكتبتك، ويمكنك إعادتها متى شئت.'}
+              </p>
               <div className="shelf">
-                {SEEDS.map((b) => (
+                {seeds.map((b) => (
                   <BookCard key={b.id} book={b} pos={positions[b.id]} />
                 ))}
               </div>
+              {seeds.length < SEEDS.length && (
+                <button type="button" className="restore" onClick={showSeeds}>
+                  أعد الكتب المجانية المحذوفة
+                </button>
+              )}
             </section>
             {uploads.length === 0 && mine}
           </div>
@@ -165,11 +175,17 @@ function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
   const state = !pos ? 'جديد' : isFinished(pos.pct) ? 'انتهيت' : percent(pos.pct)
   const removing = useRef(false)
   const remove = async () => {
+    if (book.source === 'seed') return toastUndo('حُذف الكتاب من مكتبتك', hideSeed(book.id))
     if (removing.current) return
     removing.current = true
     // kept until the message goes, so Undo can save the book again as it was
     const saved = await getUpload(book.id).catch(() => undefined)
-    await removeUpload(book.id)
+    try {
+      await removeUpload(book.id)
+    } catch {
+      removing.current = false
+      return toast('تعذّر حذف الكتاب. حاول مرة أخرى.')
+    }
     dropFromCache(book.id)
     const restore = forgetBook(book.id)
     if (!saved) return toast('حُذف الكتاب من هذا الجهاز')
@@ -189,11 +205,9 @@ function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
         </span>
         {state}
       </div>
-      {book.source === 'upload' && (
-        <button type="button" className="remove" onClick={remove}>
-          حذف
-        </button>
-      )}
+      <button type="button" className="remove" onClick={remove} aria-label={`حذف «${book.title}»`}>
+        حذف
+      </button>
     </div>
   )
 }

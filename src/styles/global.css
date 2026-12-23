@@ -293,6 +293,13 @@ svg {
   align-self: flex-start;
   min-block-size: 32px;
 }
+.restore {
+  min-block-size: 44px;
+  margin-block-start: 12px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
 .add-tile {
   aspect-ratio: 2 / 3;
   inline-size: 100%;
