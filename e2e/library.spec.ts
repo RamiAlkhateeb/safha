@@ -1,11 +1,11 @@
 // The library when things go less smoothly: books deleted, added twice, storage or files out of reach, and the ways
 // in and out of a book.
 import { expect, test, type Page } from '@playwright/test'
+import { chap } from './reader'
 
 const DAY = 24 * 60 * 60 * 1000
 
 const card = (page: Page, title: string) => page.getByRole('link', { name: new RegExp(`^${title}،`) })
-const deleteButton = (page: Page, title: string) => page.getByRole('button', { name: `حذف «${title}»` })
 const deletedLink = (page: Page) => page.getByRole('button', { name: 'المحذوفة مؤخرًا' })
 
 /** Adds a small Markdown book, which opens it */
@@ -13,7 +13,13 @@ async function add(page: Page, title: string, text = 'نص قصير.') {
   await page.getByRole('button', { name: 'أضف كتابًا' }).click()
   const buffer = Buffer.from(`# ${title}\n\n## الأول\n\n${text}\n\n## الثاني\n\nنص آخر.`)
   await page.locator('input[type="file"]').setInputFiles({ name: 'book.md', mimeType: 'text/markdown', buffer })
-  await expect(page.locator('.chap')).toHaveText('الأول')
+  await expect(chap(page)).toHaveText('الأول')
+}
+
+/** Deletes an added book, the last of those with this title, and answers the question */
+async function remove(page: Page, title: string) {
+  await page.getByRole('button', { name: `حذف «${title}»` }).last().click()
+  await page.getByRole('dialog').getByRole('button', { name: 'احذف الكتاب' }).click()
 }
 
 /** Highlights the first paragraph of the open chapter */
@@ -37,9 +43,9 @@ test('added books deleted one after the other can all be put back, with their hi
   await page.goto('./')
 
   // Undo is for the last one deleted; the first is still in the list of deleted books, after a reload too
-  await deleteButton(page, 'كتاب أول').click()
+  await remove(page, 'كتاب أول')
   await expect(card(page, 'كتاب أول')).toHaveCount(0)
-  await deleteButton(page, 'كتاب ثان').click()
+  await remove(page, 'كتاب ثان')
   await expect(card(page, 'كتاب ثان')).toHaveCount(0)
   await page.getByRole('button', { name: 'تراجع' }).click()
   await expect(card(page, 'كتاب ثان')).toBeVisible()
@@ -85,9 +91,9 @@ test('a deleted book is erased when asked twice, or after 30 days', async ({ pag
   await add(page, 'كتاب ثان')
   await highlight(page)
   await page.goto('./')
-  await deleteButton(page, 'كتاب أول').click()
+  await remove(page, 'كتاب أول')
   await expect(card(page, 'كتاب أول')).toHaveCount(0)
-  await deleteButton(page, 'كتاب ثان').click()
+  await remove(page, 'كتاب ثان')
   await expect(card(page, 'كتاب ثان')).toHaveCount(0)
 
   // a deleted book does not open from its address
@@ -136,7 +142,7 @@ test('a file added again opens the book already here, or brings it back if it wa
   await page.goto('./')
   await expect(card(page, 'كتاب أول')).toHaveCount(2)
 
-  await deleteButton(page, 'كتاب أول').last().click()
+  await remove(page, 'كتاب أول')
   await expect(card(page, 'كتاب أول')).toHaveCount(1)
   await add(page, 'كتاب أول')
   expect(page.url()).toBe(address)
@@ -152,20 +158,20 @@ test('leaving a book goes back to the library, and Back does not open the book a
   await expect(library).toBeVisible()
   const before = await entries()
   await page.getByRole('link', { name: 'ابدأ القراءة' }).click()
-  await expect(page.locator('.chap')).toBeVisible()
+  await expect(chap(page)).toBeVisible()
   await page.mouse.click(195, 420)
   await page.getByRole('button', { name: 'رجوع إلى المكتبة' }).click()
   await expect(library).toBeVisible()
   // the library is where it was before the book, with the book only ahead of it (Forward)
   await page.goForward()
-  await expect(page.locator('.chap')).toBeVisible()
+  await expect(chap(page)).toBeVisible()
   expect(await entries()).toBe(before + 1)
   await page.keyboard.press('Escape')
   await expect(library).toBeVisible()
 
   // opened from a link, with no library behind it: the library takes the book's place
   await page.goto('./read/kalila')
-  await expect(page.locator('.chap')).toBeVisible()
+  await expect(chap(page)).toBeVisible()
   const direct = await entries()
   await page.keyboard.press('Escape')
   await expect(library).toBeVisible()
@@ -185,7 +191,7 @@ test.describe('without the service worker', () => {
 
       await page.unroute(files)
       await page.getByRole('button', { name: 'حاول مرة أخرى' }).click()
-      await expect(page.locator('.chap')).toBeVisible()
+      await expect(chap(page)).toBeVisible()
     }
   })
 })

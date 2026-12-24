@@ -1,6 +1,6 @@
 // The library (/): the book you're reading on a band in its cover's colour, then your added books and the free books,
-// and a tab with every highlight. Any book can be deleted: an added one goes to the deleted books (DeletedSheet) until it
-// is erased, a free one only leaves the shelf and can be put back.
+// and a tab with every highlight. Any book can be deleted: an added one, after a question (DeleteSheet), goes to the
+// deleted books (RecentlyDeletedSheet) until it is erased; a free one only leaves the shelf and can be put back.
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SEEDS } from '../books/catalog'
@@ -17,10 +17,11 @@ import { deleteUpload, restoreUpload, retryUploads, useUploads } from '../state/
 import { useStore } from '../state/persisted'
 import { offerUpdate, useUpdateReady } from '../state/pwa'
 import { bookmarksStore, hideSeed, highlightsStore, positionsStore, prefsStore, showSeeds } from '../state/reading'
-import { toast, toastUndo } from '../state/toast'
-import { DeletedSheet } from './DeletedSheet'
+import { clearToast, toast, toastUndo } from '../state/toast'
+import { DeleteSheet } from './DeleteSheet'
 import { ImportSheet } from './ImportSheet'
 import { InstallHint } from './InstallHint'
+import { RecentlyDeletedSheet } from './RecentlyDeletedSheet'
 
 export default function LibraryPage() {
   const { status, books: uploads, deleted } = useUploads()
@@ -145,7 +146,7 @@ export default function LibraryPage() {
         </p>
       </main>
       {importing && <ImportSheet onClose={() => setImporting(false)} />}
-      {showDeleted && <DeletedSheet books={deleted} onClose={closeDeleted} />}
+      {showDeleted && <RecentlyDeletedSheet books={deleted} onClose={closeDeleted} />}
     </div>
   )
 }
@@ -201,8 +202,16 @@ function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
 
 function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
   const state = !pos ? 'جديد' : isFinished(pos.pct) ? 'انتهيت' : percent(pos.pct)
-  const remove = async () => {
+  const [asking, setAsking] = useState(false)
+  const ask = () => {
+    // a free book is only hidden, with its place and marks, and can always be put back: nothing to ask
     if (book.source === 'seed') return toastUndo('حُذف الكتاب من مكتبتك', hideSeed(book.id))
+    // a message left from before would cover the sheet's buttons
+    clearToast()
+    setAsking(true)
+  }
+  const remove = async () => {
+    setAsking(false)
     try {
       await deleteUpload(book.id)
     } catch {
@@ -225,9 +234,10 @@ function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
         </span>
         {state}
       </div>
-      <button type="button" className="remove" onClick={remove} aria-label={`حذف «${book.title}»`}>
+      <button type="button" className="remove" onClick={ask} aria-label={`حذف «${book.title}»`}>
         حذف
       </button>
+      {asking && <DeleteSheet title={book.title} onDelete={remove} onClose={() => setAsking(false)} />}
     </div>
   )
 }

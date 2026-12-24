@@ -11,7 +11,7 @@ import { clearToast, toast } from '../state/toast'
 /** The confirming button comes up under the finger: a tap this soon (ms) is the end of a double tap, not an answer */
 const TOO_SOON = 500
 
-export function DeletedSheet({ books, onClose }: { books: BookMeta[]; onClose: () => void }) {
+export function RecentlyDeletedSheet({ books, onClose }: { books: BookMeta[]; onClose: () => void }) {
   /** The book whose erasing waits for a second tap: it can't be undone */
   const [sure, setSure] = useState<{ id: string; at: number } | null>(null)
   // the message from the library ("حُذف الكتاب") would cover the list
