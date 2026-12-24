@@ -133,7 +133,9 @@ test('progress starts at nothing, and the book is finished only past its last pa
   await page.keyboard.press('ArrowLeft')
   await expect.poll(progress).toBe(1)
   await page.goto('./')
-  await expect(page.getByRole('link', { name: /كتاب قصير.*انتهيت/ })).toBeVisible()
+  const finished = page.getByRole('link', { name: /كتاب قصير.*انتهيت/ })
+  await expect(finished.locator('.ring.done')).toBeVisible()
+  await expect(page.locator('.ring.done')).toHaveCount(1)
 
   // the band says so, without a chapter or time left, and offers to start again from the first page
   const hero = page.locator('.hero')

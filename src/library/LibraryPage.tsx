@@ -190,20 +190,32 @@ function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
       <Link className="book-link" to={`/read/${book.id}`} aria-label={`${book.title}، ${book.author}، ${state}`}>
         <Cover book={book} />
         <b dir="auto">{book.title}</b>
+        <Ring pct={pos?.pct ?? 0} label={state} />
       </Link>
-      <div className="book-state">
-        <span>
-          <i style={{ inlineSize: pos ? `${(pos.pct * 100).toFixed(1)}%` : 0 }} />
-        </span>
-        {state}
-      </div>
       {book.source === 'upload' && (
-        <button type="button" className="remove" onClick={ask}>
-          حذف
+        <button type="button" className="remove" onClick={ask} aria-label="حذف" title="حذف">
+          <Icon name="trash" size={18} />
         </button>
       )}
       {asking && <DeleteSheet title={book.title} onDelete={remove} onClose={() => setAsking(false)} />}
     </div>
+  )
+}
+
+/** How much of a book is read, as a small circle: empty when new, a tick when finished. Its words are in the link's name */
+function Ring({ pct, label }: { pct: number; label: string }) {
+  const done = isFinished(pct)
+  return (
+    <span className={`ring${done ? ' done' : ''}`} title={label}>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+        <circle cx="9" cy="9" r="7.5" />
+        {done ? (
+          <path d="M5.5 9.3l2.4 2.4 4.6-5" />
+        ) : (
+          pct > 0 && <circle className="read" cx="9" cy="9" r="7.5" pathLength="100" strokeDasharray={`${(pct * 100).toFixed(1)} 100`} />
+        )}
+      </svg>
+    </span>
   )
 }
 

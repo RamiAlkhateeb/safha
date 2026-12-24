@@ -16,6 +16,7 @@ const PATHS = {
   chevron: 'M6 9l6 6 6-6',
   // the share button of an iPhone or iPad: a box with an arrow out of its top
   share: 'M12 3v12M8 7l4-4 4 4M8 10H6v11h12V10h-2',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
 } as const
 
 export type IconName = keyof typeof PATHS
