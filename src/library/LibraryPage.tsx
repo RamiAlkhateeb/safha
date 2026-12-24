@@ -16,7 +16,8 @@ import { getUpload, removeUpload, saveUpload, useUploads } from '../state/librar
 import { useStore } from '../state/persisted'
 import { offerUpdate, useUpdateReady } from '../state/pwa'
 import { bookmarksStore, forgetBook, highlightsStore, positionsStore, prefsStore } from '../state/reading'
-import { toast, toastUndo } from '../state/toast'
+import { clearToast, toast, toastUndo } from '../state/toast'
+import { DeleteSheet } from './DeleteSheet'
 import { ImportSheet } from './ImportSheet'
 import { InstallHint } from './InstallHint'
 
@@ -163,10 +164,17 @@ function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
 
 function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
   const state = !pos ? 'جديد' : isFinished(pos.pct) ? 'انتهيت' : percent(pos.pct)
+  const [asking, setAsking] = useState(false)
   const removing = useRef(false)
+  const ask = () => {
+    // a message left from before would cover the sheet's buttons
+    clearToast()
+    setAsking(true)
+  }
   const remove = async () => {
     if (removing.current) return
     removing.current = true
+    setAsking(false)
     // kept until the message goes, so Undo can save the book again as it was
     const saved = await getUpload(book.id).catch(() => undefined)
     await removeUpload(book.id)
@@ -190,10 +198,11 @@ function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
         {state}
       </div>
       {book.source === 'upload' && (
-        <button type="button" className="remove" onClick={remove}>
+        <button type="button" className="remove" onClick={ask}>
           حذف
         </button>
       )}
+      {asking && <DeleteSheet title={book.title} onDelete={remove} onClose={() => setAsking(false)} />}
     </div>
   )
 }

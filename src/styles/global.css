@@ -49,6 +49,8 @@ svg {
 .library {
   min-height: 100%;
   padding-block-end: 40px;
+  /* a title can be one long word, e.g. a file name */
+  overflow-wrap: break-word;
 }
 .topbar,
 .wrap {
@@ -352,6 +354,7 @@ mark.p {
   color: var(--muted);
 }
 .hl-src button {
+  flex: none;
   color: var(--accent);
   font-weight: 600;
   min-block-size: 36px;
@@ -568,6 +571,7 @@ mark.p {
   margin: 0;
   font-size: 18px;
   font-weight: 700;
+  overflow-wrap: break-word;
 }
 .icon-btn {
   inline-size: 44px;
@@ -618,6 +622,13 @@ mark.p {
   font-weight: 600;
   inline-size: 100%;
   margin-block-start: 12px;
+}
+.btn.danger {
+  color: var(--error);
+  border-color: currentColor;
+}
+.ask {
+  margin-block: 4px 8px;
 }
 .busy {
   color: var(--muted);

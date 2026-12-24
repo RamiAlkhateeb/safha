@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import JSZip from 'jszip'
+import { chap, flow } from './reader'
 
 const pageInChapter = (page: Page) => page.locator('.chrome-bot input[type="range"]').inputValue()
 
@@ -15,7 +16,7 @@ test('the library is in Arabic and right-to-left', async ({ page }) => {
 test('a book opens, turns its pages the Arabic way and keeps the place', async ({ page }) => {
   await page.goto('./')
   await page.getByRole('link', { name: 'ابدأ القراءة' }).click()
-  await expect(page.locator('.chap')).toHaveText('باب الأسد والثور')
+  await expect(chap(page)).toHaveText('باب الأسد والثور')
   expect(await pageInChapter(page)).toBe('1')
   // the next page of an Arabic book is on the left
   await page.mouse.click(20, 420)
@@ -104,8 +105,8 @@ test('an EPUB becomes a book, and a PDF is explained', async ({ page }) => {
 test('a laptop shows two pages side by side', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('./read/kalila')
-  await expect(page.locator('.chap')).toBeVisible()
-  await expect(page.locator('.flow')).toHaveCSS('column-count', '2')
+  await expect(chap(page)).toBeVisible()
+  await expect(flow(page)).toHaveCSS('column-count', '2')
 })
 
 test('progress starts at nothing, and the book is finished only past its last page', async ({ page }) => {
@@ -115,7 +116,7 @@ test('progress starts at nothing, and the book is finished only past its last pa
   await page.getByRole('button', { name: 'أضف كتابًا' }).click()
   const md = `# كتاب قصير\n\n## الأول\n\nنص قصير.\n\n## الثاني\n\n${'نص الفصل الثاني. '.repeat(30)}`
   await page.locator('input[type="file"]').setInputFiles({ name: 'short.md', mimeType: 'text/markdown', buffer: Buffer.from(md) })
-  await expect(page.locator('.chap')).toHaveText('الأول')
+  await expect(chap(page)).toHaveText('الأول')
   const progress = () =>
     page.evaluate(() => {
       const last = JSON.parse(localStorage.getItem('safha:prefs:v1')!).last as string
@@ -126,7 +127,7 @@ test('progress starts at nothing, and the book is finished only past its last pa
 
   // the last chapter fits on a screen too, but the end note opens the next one: only turning there finishes the book
   await page.keyboard.press('ArrowLeft')
-  await expect(page.locator('.chap')).toHaveText('الثاني')
+  await expect(chap(page)).toHaveText('الثاني')
   await expect.poll(progress).toBeGreaterThan(0)
   expect(await progress()).toBeLessThan(1)
   await page.keyboard.press('ArrowLeft')
@@ -139,7 +140,7 @@ test('progress starts at nothing, and the book is finished only past its last pa
   await expect(hero).toContainText('انتهيت من قراءته')
   await expect(hero).not.toContainText('حتى نهاية الفصل')
   await hero.getByRole('link', { name: 'اقرأه من جديد' }).click()
-  await expect(page.locator('.chap')).toHaveText('الأول')
+  await expect(chap(page)).toHaveText('الأول')
   await expect.poll(progress).toBe(0)
 })
 
@@ -181,17 +182,73 @@ test('a removed highlight, bookmark or book comes back with Undo', async ({ page
   await page.getByRole('button', { name: 'تمييز بالأزرق' }).click()
   await page.goto('./')
   const card = page.getByRole('link', { name: /عادات صغيرة للقراءة/ })
-  await page.getByRole('button', { name: 'حذف' }).click()
+  await page.getByRole('button', { name: 'حذف', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'احذف الكتاب' }).click()
   await expect(card).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('button', { name: 'تراجع' }).click()
   await expect(card).toBeVisible()
   await page.getByRole('tab', { name: 'التمييزات' }).click()
   await expect(page.locator('.hl-card')).toHaveCount(2)
 })
 
+test('deleting an added book asks first, and keeps it unless confirmed', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أضف كتابًا' }).click()
+  await page.getByRole('button', { name: 'جرّب ملف Markdown تجريبيًّا' }).click()
+  await expect(page.locator('.chrome-title')).toHaveText('عادات صغيرة للقراءة')
+  await page.goto('./')
+  const card = page.getByRole('link', { name: /عادات صغيرة للقراءة/ })
+  const del = page.getByRole('button', { name: 'حذف', exact: true })
+  const dialog = page.getByRole('dialog', { name: /حذف «عادات صغيرة للقراءة»؟/ })
+
+  // Cancel, Escape and a tap outside all close it, with focus back on the button that opened it
+  const ways = [
+    () => dialog.getByRole('button', { name: 'إلغاء' }).click(),
+    () => page.keyboard.press('Escape'),
+    () => page.mouse.click(195, 60),
+  ]
+  for (const close of ways) {
+    await del.click()
+    await expect(dialog).toBeVisible()
+    await close()
+    await expect(dialog).toHaveCount(0)
+    await expect(del).toBeFocused()
+  }
+
+  // nothing was deleted, on screen or in storage
+  await page.reload()
+  await expect(card).toBeVisible()
+
+  // once confirmed it is gone for good
+  await del.click()
+  await dialog.getByRole('button', { name: 'احذف الكتاب' }).click()
+  await expect(card).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('حُذف الكتاب من هذا الجهاز')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'أضفتها أنت' })).toBeVisible()
+  await expect(card).toHaveCount(0)
+})
+
+test('a title that is one long word wraps, and does not widen the library', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أضف كتابًا' }).click()
+  const title = 'a_file_name_without_any_spaces_'.repeat(3)
+  await page.locator('input[type="file"]').setInputFiles({ name: 'long.md', mimeType: 'text/markdown', buffer: Buffer.from(`# ${title}\n\n## الأول\n\nنص قصير.`) })
+  await expect(chap(page)).toHaveText('الأول')
+  await page.goto('./')
+  await expect(page.locator('.hero h1')).toHaveText(title)
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(await sideways()).toBe(0)
+  await page.getByRole('button', { name: 'حذف', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+})
+
 test('the text sheet is short, keeps the page in view, and opens the rest under "المزيد"', async ({ page }) => {
   await page.goto('./read/kalila')
-  await expect(page.locator('.chap')).toBeVisible()
+  await expect(chap(page)).toBeVisible()
   await page.mouse.click(195, 420)
   await page.getByRole('button', { name: 'إعدادات النص والصفحة' }).click()
   const sheet = page.getByRole('dialog', { name: 'النص والصفحة' })
@@ -199,7 +256,7 @@ test('the text sheet is short, keeps the page in view, and opens the rest under 
 
   // it covers less than half of the screen, and a change shows on the page above it at once
   expect((await sheet.boundingBox())!.y).toBeGreaterThan(844 / 2)
-  const size = () => page.locator('.flow').evaluate((el) => getComputedStyle(el).fontSize)
+  const size = () => flow(page).evaluate((el) => getComputedStyle(el).fontSize)
   const before = await size()
   await page.getByRole('button', { name: 'تكبير النص' }).click()
   await expect.poll(size).not.toBe(before)
@@ -223,7 +280,7 @@ test('the corner shows the page in the whole book, counted across chapters', asy
   const chapter = (n: number) => `## الفصل ${n}\n\n${'كلام في هذا الفصل يملأ بضع صفحات. '.repeat(60)}\n\n`
   const md = `# كتاب الصفحات\n\n${[1, 2, 3].map(chapter).join('')}`
   await page.locator('input[type="file"]').setInputFiles({ name: 'pages.md', mimeType: 'text/markdown', buffer: Buffer.from(md) })
-  await expect(page.locator('.chap')).toHaveText('الفصل 1')
+  await expect(chap(page)).toHaveText('الفصل 1')
   await page.evaluate(() => document.fonts.ready)
 
   // the corner opens on the time left in the chapter; a tap shows the page in the book
