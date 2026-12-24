@@ -133,7 +133,9 @@ test('progress starts at nothing, and the book is finished only past its last pa
   await page.keyboard.press('ArrowLeft')
   await expect.poll(progress).toBe(1)
   await page.goto('./')
-  await expect(page.getByRole('link', { name: /كتاب قصير.*انتهيت/ })).toBeVisible()
+  const finished = page.getByRole('link', { name: /كتاب قصير.*انتهيت/ })
+  await expect(finished.locator('.ring.done')).toBeVisible()
+  await expect(page.locator('.ring.done')).toHaveCount(1)
 
   // the band says so, without a chapter or time left, and offers to start again from the first page
   const hero = page.locator('.hero')
@@ -288,7 +290,7 @@ test('deleting an added book asks first, and keeps it unless confirmed', async (
   await expect(card).toHaveCount(0)
 })
 
-test('the delete buttons line up in a row, large enough for a finger and clear of the titles', async ({ page }) => {
+test('the circles and delete buttons line up in a row, and a finger can hit each button without opening the book', async ({ page }) => {
   for (const width of [320, 390, 1366]) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('./')
@@ -296,23 +298,26 @@ test('the delete buttons line up in a row, large enough for a finger and clear o
     await page.evaluate(() => document.fonts.ready)
     const cards = await page.locator('.book').evaluateAll((all) =>
       all.map((card) => {
+        card.scrollIntoView({ block: 'center' })
         const box = (selector: string) => card.querySelector(selector)!.getBoundingClientRect()
-        const [cover, title, state, bin] = [box('.cover'), box('.book-link b'), box('.book-state'), box('.remove')]
-        const middle = (r: DOMRect) => (r.top + r.bottom) / 2
+        const [cover, title, ring, bin] = [box('.cover'), box('.book-link b'), box('.ring'), box('.remove')]
+        const hits = (x: number, y: number, selector: string) => document.elementFromPoint(x, y)?.closest(selector)?.parentElement === card
+        const [x, y] = [(bin.left + bin.right) / 2, (bin.top + bin.bottom) / 2 + 1.25]
         return {
-          row: Math.round(cover.top),
-          top: Math.round(bin.top),
-          width: bin.width,
-          height: bin.height,
-          clear: bin.top >= title.bottom - 0.5,
-          centred: Math.abs(middle(bin) - middle(state)) < 1,
+          row: Math.round(cover.top + scrollY),
+          top: Math.round(bin.top + scrollY),
+          ring: Math.round(ring.top - bin.top),
+          // 44px across and down, from the middle
+          button: [[0, 0], [-21, 0], [21, 0], [0, -21], [0, 21]].every(([dx, dy]) => hits(x + dx, y + dy, '.remove')),
+          // the name, up to its edge beside the circle, and the cover open the book
+          link: hits(title.left + 1, title.top + 4, '.book-link') && hits(x, cover.bottom - 1, '.book-link'),
         }
       }),
     )
     expect(cards).toHaveLength(5)
     for (const card of cards) {
-      expect(card).toMatchObject({ width: 44, height: 44, clear: true, centred: true })
-      // titles of one line and of two, side by side
+      expect(card).toMatchObject({ ring: 0, button: true, link: true })
+      // names of one line and of more, side by side
       expect(card.top).toBe(cards.find((c) => c.row === card.row)!.top)
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
