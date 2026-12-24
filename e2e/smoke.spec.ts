@@ -288,6 +288,37 @@ test('deleting an added book asks first, and keeps it unless confirmed', async (
   await expect(card).toHaveCount(0)
 })
 
+test('the delete buttons line up in a row, large enough for a finger and clear of the titles', async ({ page }) => {
+  for (const width of [320, 390, 1366]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('./')
+    await expect(page.getByRole('heading', { name: 'كتب مجانية' })).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const cards = await page.locator('.book').evaluateAll((all) =>
+      all.map((card) => {
+        const box = (selector: string) => card.querySelector(selector)!.getBoundingClientRect()
+        const [cover, title, state, bin] = [box('.cover'), box('.book-link b'), box('.book-state'), box('.remove')]
+        const middle = (r: DOMRect) => (r.top + r.bottom) / 2
+        return {
+          row: Math.round(cover.top),
+          top: Math.round(bin.top),
+          width: bin.width,
+          height: bin.height,
+          clear: bin.top >= title.bottom - 0.5,
+          centred: Math.abs(middle(bin) - middle(state)) < 1,
+        }
+      }),
+    )
+    expect(cards).toHaveLength(5)
+    for (const card of cards) {
+      expect(card).toMatchObject({ width: 44, height: 44, clear: true, centred: true })
+      // titles of one line and of two, side by side
+      expect(card.top).toBe(cards.find((c) => c.row === card.row)!.top)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  }
+})
+
 test('a title that is one long word wraps, and does not widen the library', async ({ page }) => {
   await page.goto('./')
   await page.getByRole('button', { name: 'أضف كتابًا' }).click()

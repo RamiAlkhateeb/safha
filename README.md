@@ -6,7 +6,7 @@ No accounts and no server: books you add, your place in each book, your highligh
 
 ## What it does
 
-- **Library**: the free books, the books you added, and a "continue reading" band for the last book you opened. A second tab lists every highlight across books. "حذف" under a book deletes it: an added book waits under "المحذوفة مؤخرًا" for 30 days, where it can be put back with its place and highlights or erased at once; a free book only leaves the shelf, and "أعد الكتب المجانية المحذوفة" puts it back as it was.
+- **Library**: the free books, the books you added, and a "continue reading" band for the last book you opened. A second tab lists every highlight across books. The bin under a book deletes it: an added book asks first, then waits under "المحذوفة مؤخرًا" for 30 days, where it can be put back with its place and highlights or erased at once; a free book only leaves the shelf, and "أعد الكتب المجانية المحذوفة" puts it back as it was.
 - **Reader**: real pages (CSS columns), turned by a tap on the page edge, a swipe, or the arrow keys, the Arabic way (the next page is to the left). Two pages side by side on a wide screen. A scroll mode is in the text settings.
 - **Text settings**: a short sheet that keeps the page in view and changes it as you tap: size, three Arabic typefaces (Noto Naskh, Amiri, IBM Plex Sans Arabic), paper colour (white, ivory, grey, black). Line spacing, margins, page turns or scrolling and justification are under "المزيد", or a drag up on the sheet.
 - **Your place**: saved as a character offset in the chapter, not a page number, so it holds when you change the size or turn the phone.

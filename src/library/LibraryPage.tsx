@@ -229,14 +229,17 @@ function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
         <b dir="auto">{book.title}</b>
       </Link>
       <div className="book-state">
-        <span>
-          <i style={{ inlineSize: pos ? `${(pos.pct * 100).toFixed(1)}%` : 0 }} />
-        </span>
+        {/* the bar is for a book under way: a new or finished one says so in a word */}
+        {pos && !isFinished(pos.pct) && (
+          <span>
+            <i style={{ inlineSize: `${(pos.pct * 100).toFixed(1)}%` }} />
+          </span>
+        )}
         {state}
+        <button type="button" className="remove" onClick={ask} aria-label={`حذف «${book.title}»`} title="حذف الكتاب">
+          <Icon name="trash" size={18} />
+        </button>
       </div>
-      <button type="button" className="remove" onClick={ask} aria-label={`حذف «${book.title}»`}>
-        حذف
-      </button>
       {asking && <DeleteSheet title={book.title} onDelete={remove} onClose={() => setAsking(false)} />}
     </div>
   )

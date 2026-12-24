@@ -16,12 +16,17 @@ const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >
 
 export const coverColors = (title: string): [string, string] => CLOTH[hash(title) % CLOTH.length]
 
+/** The smallest title that can still be read on a small cover, in cqw */
+const SMALLEST = 8
+
 /**
- * Title size in cqw (a share of the cover's width), so the longest word fits on one line. Arabic letters run
- * narrower than Latin capitals and lower case, so Arabic titles can be set larger.
+ * Title size in cqw (a share of the cover's width), so the longest word fits on one line and the whole title above the
+ * author. Arabic letters run narrower than Latin capitals and lower case, so Arabic titles can be set larger. A word too
+ * long for that (a file name) is set at the smallest size and broken instead.
  */
 export function coverTitleSize(title: string, dir: Dir): number {
   const longest = Math.max(1, ...title.split(/\s+/).map((w) => w.length))
-  if (dir === 'rtl') return Math.min(17, 72 / (longest * 0.45))
-  return Math.min(13, 72 / (longest * 0.58), title.length > 26 ? 10.5 : 13)
+  const n = title.length
+  if (dir === 'rtl') return Math.max(SMALLEST, Math.min(n > 75 ? 9 : n > 40 ? 12 : n > 26 ? 14.5 : 17, 72 / (longest * 0.45)))
+  return Math.max(SMALLEST, Math.min(n > 26 ? 10.5 : 13, 72 / (longest * 0.58)))
 }
