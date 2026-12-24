@@ -20,42 +20,35 @@ export interface Prefs {
   tip: boolean
   /** The library's offer to install the app was put away */
   installHint: boolean
+  /** Free books deleted from the library, by id (see hideSeed) */
+  hidden: string[]
 }
-export const prefsStore = createPersistedStore<Prefs>(
-  'safha:prefs:v1',
-  { last: null, status: 1, tip: false, installHint: false },
-  (raw) => ({ last: null, status: 1, tip: false, installHint: false, ...record<never>(raw) }),
-)
+const DEFAULT_PREFS: Prefs = { last: null, status: 1, tip: false, installHint: false, hidden: [] }
+export const prefsStore = createPersistedStore<Prefs>('safha:prefs:v1', DEFAULT_PREFS, (raw) => ({
+  ...DEFAULT_PREFS,
+  ...record<never>(raw),
+  hidden: list<string>(record<unknown>(raw).hidden),
+}))
 
 export const newId = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 
-/** Forgets everything kept about a book (when an added book is removed). Returns a function that puts it back (Undo) */
-export function forgetBook(id: string): () => void {
-  let place: Position | undefined
-  let marks: Highlight[] = []
-  let pages: Bookmark[] = []
-  let wasLast = false
-  positionsStore.update((p) => {
-    const { [id]: gone, ...rest } = p
-    place = gone
-    return rest
-  })
-  highlightsStore.update((h) => {
-    marks = h.filter((x) => x.book === id)
-    return h.filter((x) => x.book !== id)
-  })
-  bookmarksStore.update((b) => {
-    pages = b.filter((x) => x.book === id)
-    return b.filter((x) => x.book !== id)
-  })
-  prefsStore.update((p) => {
-    wasLast = p.last === id
-    return wasLast ? { ...p, last: null } : p
-  })
-  return () => {
-    if (place) positionsStore.update((p) => ({ ...p, [id]: place! }))
-    if (marks.length) highlightsStore.update((h) => [...h.filter((x) => x.book !== id), ...marks])
-    if (pages.length) bookmarksStore.update((b) => [...b.filter((x) => x.book !== id), ...pages])
-    if (wasLast) prefsStore.update((p) => (p.last === null ? { ...p, last: id } : p))
-  }
+/**
+ * Takes a free book off the library. Its text is part of the app, so it is hidden and not erased: the place, highlights
+ * and bookmarks in it are kept, and come back with it. Returns a function that puts it back (Undo)
+ */
+export function hideSeed(id: string): () => void {
+  const without = (hidden: string[]) => hidden.filter((x) => x !== id)
+  prefsStore.update((p) => ({ ...p, hidden: [...without(p.hidden), id] }))
+  return () => prefsStore.update((p) => ({ ...p, hidden: without(p.hidden) }))
+}
+
+/** Puts every deleted free book back in the library */
+export const showSeeds = () => prefsStore.update((p) => ({ ...p, hidden: [] }))
+
+/** Forgets everything kept about a book (when an added book is erased) */
+export function forgetBook(id: string) {
+  positionsStore.update(({ [id]: _gone, ...rest }) => rest)
+  highlightsStore.update((h) => h.filter((x) => x.book !== id))
+  bookmarksStore.update((b) => b.filter((x) => x.book !== id))
+  prefsStore.update((p) => (p.last === id ? { ...p, last: null } : p))
 }

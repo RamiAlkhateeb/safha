@@ -74,11 +74,12 @@ test('the status bar takes the paper of an open book, and the library colour aga
   await page.evaluate(() => localStorage.setItem('safha:settings:v1', JSON.stringify({ paper: 'ivory' })))
   await page.goto('./read/kalila')
   await expect(chap(page)).toBeVisible()
-  expect(await statusBar(page)).toBe('#f6efdf')
+  // it changes just after the screen does
+  await expect.poll(() => statusBar(page)).toBe('#f6efdf')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { name: 'كتب مجانية' })).toBeVisible()
-  expect(await statusBar(page)).toBe('#ffffff')
+  await expect.poll(() => statusBar(page)).toBe('#ffffff')
 })
 
 test('Chrome offers its install button once there is something to keep', async ({ page }) => {

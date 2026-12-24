@@ -1,22 +1,35 @@
 // Books people add, kept in this browser's IndexedDB: the list (meta) apart from the text (content), so the library
-// opens without loading every book. Nothing is uploaded anywhere.
+// opens without loading every book. Nothing is uploaded anywhere. A deleted book is only marked so at first
+// (`BookMeta.deleted`): it can be put back for KEEP_DAYS, then it is erased with everything kept about it.
 import { useSyncExternalStore } from 'react'
+import { daysLeft } from '../domain/deleted'
 import type { Book, BookMeta } from '../domain/types'
+import { forgetBook } from './reading'
 
 const DB = 'safha'
 let dbPromise: Promise<IDBDatabase> | null = null
 
 function db(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise
+  const opening = new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(DB, 1)
     req.onupgradeneeded = () => {
       req.result.createObjectStore('meta', { keyPath: 'id' })
       req.result.createObjectStore('content', { keyPath: 'id' })
     }
-    req.onsuccess = () => resolve(req.result)
+    req.onsuccess = () => {
+      req.result.onclose = forget
+      resolve(req.result)
+    }
     req.onerror = () => reject(req.error)
   })
-  return dbPromise
+  // a database that did not open, or that the browser closed, is opened again the next time it is needed
+  const forget = () => {
+    if (dbPromise === opening) dbPromise = null
+  }
+  opening.catch(forget)
+  dbPromise = opening
+  return opening
 }
 
 function tx<T>(stores: string[], mode: IDBTransactionMode, run: (t: IDBTransaction) => IDBRequest<T> | void): Promise<T | undefined> {
@@ -32,33 +45,62 @@ function tx<T>(stores: string[], mode: IDBTransactionMode, run: (t: IDBTransacti
   )
 }
 
-let uploads: BookMeta[] = []
-let loaded = false
-const listeners = new Set<() => void>()
-const emit = () => listeners.forEach((l) => l())
-
-async function refresh() {
-  try {
-    const all = ((await tx(['meta'], 'readonly', (t) => t.objectStore('meta').getAll())) ?? []) as BookMeta[]
-    uploads = all.sort((a, b) => (b.added ?? 0) - (a.added ?? 0))
-  } catch {
-    uploads = []
-  }
-  loaded = true
-  emit()
+export interface Uploads {
+  /** 'failed': the browser did not let us read them, which is not the same as having none */
+  status: 'loading' | 'ready' | 'failed'
+  books: BookMeta[]
+  /** Deleted, and still possible to put back; the last one deleted comes first */
+  deleted: BookMeta[]
 }
 
-export function useUploads(): { books: BookMeta[]; loaded: boolean } {
-  const snapshot = useSyncExternalStore(
+/** Safari can leave a database opening for ever: stop waiting for it after this long (ms) */
+const PATIENCE = 3000
+
+let uploads: Uploads = { status: 'loading', books: [], deleted: [] }
+const listeners = new Set<() => void>()
+function set(next: Partial<Uploads>) {
+  uploads = { ...uploads, ...next }
+  listeners.forEach((l) => l())
+}
+
+const allMeta = async () => ((await tx(['meta'], 'readonly', (t) => t.objectStore('meta').getAll())) ?? []) as BookMeta[]
+
+async function refresh() {
+  const late = setTimeout(() => uploads.status === 'loading' && set({ status: 'failed' }), PATIENCE)
+  try {
+    const all = await allMeta()
+    const now = Date.now()
+    const over = (b: BookMeta) => b.deleted != null && daysLeft(b.deleted, now) === 0
+    set({
+      status: 'ready',
+      books: all.filter((b) => b.deleted == null).sort((a, b) => (b.added ?? 0) - (a.added ?? 0)),
+      deleted: all.filter((b) => b.deleted != null && !over(b)).sort((a, b) => b.deleted! - a.deleted!),
+    })
+    // one that can't be erased now is tried again the next time
+    for (const b of all) if (over(b)) void erase(b.id).catch(() => {})
+  } catch {
+    set({ status: 'failed' })
+  } finally {
+    clearTimeout(late)
+  }
+}
+
+/** Reads the added books again after it failed. Resolves to whether it worked */
+export async function retryUploads(): Promise<boolean> {
+  dbPromise = null
+  await refresh()
+  return uploads.status === 'ready'
+}
+
+export const useUploads = (): Uploads =>
+  useSyncExternalStore(
     (l) => {
       listeners.add(l)
-      if (!loaded) void refresh()
+      if (uploads.status === 'loading') void refresh()
       return () => listeners.delete(l)
     },
     () => uploads,
   )
-  return { books: snapshot, loaded }
-}
 
 export const metaOf = (book: Book): BookMeta => {
   const { chapters: _c, ...meta } = book
@@ -75,14 +117,52 @@ export async function saveUpload(book: Book): Promise<void> {
   await refresh()
 }
 
+const contentOf = async (id: string) => (await tx(['content'], 'readonly', (t) => t.objectStore('content').get(id))) as Book | undefined
+
+/** An added book with its text; undefined when it is not here, or was deleted */
 export async function getUpload(id: string): Promise<Book | undefined> {
-  return (await tx(['content'], 'readonly', (t) => t.objectStore('content').get(id))) as Book | undefined
+  const meta = (await tx(['meta'], 'readonly', (t) => t.objectStore('meta').get(id))) as BookMeta | undefined
+  return meta && meta.deleted == null ? contentOf(id) : undefined
 }
 
-export async function removeUpload(id: string): Promise<void> {
+/** The added book with the same title, author and text, so a file opened again is not a second copy; else undefined */
+export async function sameUpload(book: Book): Promise<BookMeta | undefined> {
+  const text = JSON.stringify(book.chapters)
+  const alike = (await allMeta()).filter((m) => m.title === book.title && m.author === book.author)
+  // one in the library before one that was deleted
+  for (const m of [...alike.filter((m) => m.deleted == null), ...alike.filter((m) => m.deleted != null)]) {
+    if (JSON.stringify((await contentOf(m.id))?.chapters) === text) return m
+  }
+  return undefined
+}
+
+async function setDeleted(id: string, deleted: number | undefined) {
+  await tx(['meta'], 'readwrite', (t) => {
+    const store = t.objectStore('meta')
+    const req = store.get(id)
+    req.onsuccess = () => {
+      if (!req.result) return
+      const { deleted: _d, ...meta } = req.result as BookMeta
+      store.put(deleted == null ? meta : { ...meta, deleted })
+    }
+  })
+  await refresh()
+}
+
+/** Takes an added book off the library. Its text, place and marks are kept until it is erased */
+export const deleteUpload = (id: string) => setDeleted(id, Date.now())
+export const restoreUpload = (id: string) => setDeleted(id, undefined)
+
+async function erase(id: string) {
   await tx(['meta', 'content'], 'readwrite', (t) => {
     t.objectStore('meta').delete(id)
     t.objectStore('content').delete(id)
   })
+  forgetBook(id)
+}
+
+/** Erases an added book for good, with everything kept about it */
+export async function eraseUpload(id: string): Promise<void> {
+  await erase(id)
   await refresh()
 }

@@ -182,7 +182,7 @@ test('a removed highlight, bookmark or book comes back with Undo', async ({ page
   await page.getByRole('button', { name: 'تمييز بالأزرق' }).click()
   await page.goto('./')
   const card = page.getByRole('link', { name: /عادات صغيرة للقراءة/ })
-  await page.getByRole('button', { name: 'حذف', exact: true }).click()
+  await page.getByRole('button', { name: 'حذف «عادات صغيرة للقراءة»' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'احذف الكتاب' }).click()
   await expect(card).toHaveCount(0)
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -192,6 +192,64 @@ test('a removed highlight, bookmark or book comes back with Undo', async ({ page
   await expect(page.locator('.hl-card')).toHaveCount(2)
 })
 
+test('a free book can be deleted, and put back with its place and highlights', async ({ page }) => {
+  await page.goto('./read/mutanabbi')
+  await expect(page.locator('.bayt').first()).toBeVisible()
+  await page.evaluate(() => {
+    const r = document.createRange()
+    r.selectNodeContents(document.querySelector('.bayt .sadr')!)
+    getSelection()!.removeAllRanges()
+    getSelection()!.addRange(r)
+  })
+  await page.getByRole('button', { name: 'تمييز بالأصفر' }).click()
+  await expect(page.locator('.flow mark.y')).toHaveCount(1)
+
+  await page.goto('./')
+  const card = page.getByRole('link', { name: /^من شعر المتنبي/ })
+  const hero = page.locator('.hero h1')
+  const remove = page.getByRole('button', { name: 'حذف «من شعر المتنبي»' })
+  const restore = page.getByRole('button', { name: 'أعد الكتب المجانية المحذوفة' })
+  await expect(hero).toHaveText('من شعر المتنبي')
+  await expect(restore).toHaveCount(0)
+
+  // Undo puts it back on its shelf and on the band
+  await remove.click()
+  await expect(card).toHaveCount(0)
+  await expect(hero).toHaveText('كليلة ودمنة')
+  await page.getByRole('button', { name: 'تراجع' }).click()
+  await expect(card).toBeVisible()
+  await expect(hero).toHaveText('من شعر المتنبي')
+  await expect(restore).toHaveCount(0)
+
+  // deleted for good, it stays away after a reload, and its highlights leave the list with it
+  await remove.click()
+  await page.reload()
+  await expect(page.getByRole('link', { name: /^كليلة ودمنة/ })).toBeVisible()
+  await expect(card).toHaveCount(0)
+  await page.getByRole('tab', { name: 'التمييزات' }).click()
+  await expect(page.locator('.empty')).toBeVisible()
+
+  // with every book deleted the library still opens, without the band
+  await page.getByRole('tab', { name: 'الكتب' }).click()
+  const left = page.getByRole('button', { name: /^حذف / })
+  for (let n = await left.count(); n > 0; n--) {
+    await left.first().click()
+    await expect(left).toHaveCount(n - 1)
+  }
+  await page.reload()
+  await expect(restore).toBeVisible()
+  await expect(page.locator('.hero')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'أضف كتابًا' })).toBeVisible()
+
+  // the free books can always be put back, as they were left
+  await restore.click()
+  await expect(left).toHaveCount(5)
+  await expect(restore).toHaveCount(0)
+  await expect(hero).toHaveText('من شعر المتنبي')
+  await page.getByRole('tab', { name: 'التمييزات' }).click()
+  await expect(page.locator('.hl-card')).toHaveCount(1)
+})
+
 test('deleting an added book asks first, and keeps it unless confirmed', async ({ page }) => {
   await page.goto('./')
   await page.getByRole('button', { name: 'أضف كتابًا' }).click()
@@ -199,7 +257,7 @@ test('deleting an added book asks first, and keeps it unless confirmed', async (
   await expect(page.locator('.chrome-title')).toHaveText('عادات صغيرة للقراءة')
   await page.goto('./')
   const card = page.getByRole('link', { name: /عادات صغيرة للقراءة/ })
-  const del = page.getByRole('button', { name: 'حذف', exact: true })
+  const del = page.getByRole('button', { name: 'حذف «عادات صغيرة للقراءة»' })
   const dialog = page.getByRole('dialog', { name: /حذف «عادات صغيرة للقراءة»؟/ })
 
   // Cancel, Escape and a tap outside all close it, with focus back on the button that opened it
@@ -220,14 +278,45 @@ test('deleting an added book asks first, and keeps it unless confirmed', async (
   await page.reload()
   await expect(card).toBeVisible()
 
-  // once confirmed it is gone for good
+  // once confirmed it leaves the library, after a reload too
   await del.click()
   await dialog.getByRole('button', { name: 'احذف الكتاب' }).click()
   await expect(card).toHaveCount(0)
-  await expect(page.getByRole('status')).toContainText('حُذف الكتاب من هذا الجهاز')
+  await expect(page.getByRole('status')).toContainText('حُذف الكتاب من مكتبتك')
   await page.reload()
   await expect(page.getByRole('heading', { name: 'أضفتها أنت' })).toBeVisible()
   await expect(card).toHaveCount(0)
+})
+
+test('the delete buttons line up in a row, large enough for a finger and clear of the titles', async ({ page }) => {
+  for (const width of [320, 390, 1366]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('./')
+    await expect(page.getByRole('heading', { name: 'كتب مجانية' })).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const cards = await page.locator('.book').evaluateAll((all) =>
+      all.map((card) => {
+        const box = (selector: string) => card.querySelector(selector)!.getBoundingClientRect()
+        const [cover, title, state, bin] = [box('.cover'), box('.book-link b'), box('.book-state'), box('.remove')]
+        const middle = (r: DOMRect) => (r.top + r.bottom) / 2
+        return {
+          row: Math.round(cover.top),
+          top: Math.round(bin.top),
+          width: bin.width,
+          height: bin.height,
+          clear: bin.top >= title.bottom - 0.5,
+          centred: Math.abs(middle(bin) - middle(state)) < 1,
+        }
+      }),
+    )
+    expect(cards).toHaveLength(5)
+    for (const card of cards) {
+      expect(card).toMatchObject({ width: 44, height: 44, clear: true, centred: true })
+      // titles of one line and of two, side by side
+      expect(card.top).toBe(cards.find((c) => c.row === card.row)!.top)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  }
 })
 
 test('a title that is one long word wraps, and does not widen the library', async ({ page }) => {
@@ -240,9 +329,15 @@ test('a title that is one long word wraps, and does not widen the library', asyn
   await expect(page.locator('.hero h1')).toHaveText(title)
   const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(await sideways()).toBe(0)
-  await page.getByRole('button', { name: 'حذف', exact: true }).click()
+  await page.getByRole('button', { name: `حذف «${title}»` }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+
+  // nor the list of deleted books
+  await dialog.getByRole('button', { name: 'احذف الكتاب' }).click()
+  await page.getByRole('button', { name: 'المحذوفة مؤخرًا' }).click()
+  await expect(dialog).toContainText(title)
   expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 })
 

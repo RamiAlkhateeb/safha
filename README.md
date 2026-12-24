@@ -6,16 +6,18 @@ No accounts and no server: books you add, your place in each book, your highligh
 
 ## What it does
 
-- **Library**: the free books, the books you added, and a "continue reading" band for the last book you opened. A second tab lists every highlight across books.
+- **Library**: the free books, the books you added, and a "continue reading" band for the last book you opened. A second tab lists every highlight across books. The bin under a book deletes it: an added book asks first, then waits under "المحذوفة مؤخرًا" for 30 days, where it can be put back with its place and highlights or erased at once; a free book only leaves the shelf, and "أعد الكتب المجانية المحذوفة" puts it back as it was.
 - **Reader**: real pages (CSS columns), turned by a tap on the page edge, a swipe, or the arrow keys, the Arabic way (the next page is to the left). Two pages side by side on a wide screen. A scroll mode is in the text settings.
 - **Text settings**: a short sheet that keeps the page in view and changes it as you tap: size, three Arabic typefaces (Noto Naskh, Amiri, IBM Plex Sans Arabic), paper colour (white, ivory, grey, black). Line spacing, margins, page turns or scrolling and justification are under "المزيد", or a drag up on the sheet.
 - **Your place**: saved as a character offset in the chapter, not a page number, so it holds when you change the size or turn the phone.
-- **Highlights and bookmarks**: select text to highlight it in one of four colours or copy it; the ribbon marks a page. Both are listed in the contents sheet. Removing a highlight, a bookmark or an added book can be undone from the message that follows; deleting a book asks first.
+- **Highlights and bookmarks**: select text to highlight it in one of four colours or copy it; the ribbon marks a page. Both are listed in the contents sheet. Removing a highlight, a bookmark or a book can be undone from the message that follows; deleting an added book asks first.
 - **Where you are**: the corner shows the page in the chapter, the time left in the chapter, or the page in the whole book (tap to switch), and the percentage read. The book's pages are counted in the background for the screen and settings in use, and counted again when they change.
 - **Verse**: classical poetry is set in two halves (sadr and ajuz), side by side when the page is wide enough.
 - **Installed and offline**: a Progressive Web App. Chrome and Edge (Android or a computer) install it from the library's "ثبّت" once something has been read, or from the browser's menu; on an iPhone or iPad the library explains Share → "إضافة إلى الشاشة الرئيسية". It then opens full screen, with the status bar in the paper's colour while reading. A service worker keeps the app, the free books and the fonts' Arabic and Latin letters (about 1.5 MB), so everything opens offline. A new version downloads in the background; the library offers "حدّث", or it applies the next time the app opens. On an iPhone the home-screen app has its own storage, apart from Safari's, so the hint comes on the first visit.
 
 ## Adding a book
+
+A file you added before opens the book it made, not a second copy.
 
 - **EPUB** (without DRM): chapters follow the book's spine, pictures are kept (up to a size budget), and the reader's own styles replace the book's.
 - **Markdown** (`.md`, `.markdown`, `.txt`): `# Title` and `## Chapter` headings, optional front matter (`title`, `author`, `lang`). Verse goes in a fenced block marked `poem` (or `شعر`), one line per verse, halves split by ` ... `:

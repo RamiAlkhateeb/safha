@@ -1,6 +1,6 @@
 // A modal sheet: rises from the bottom on a phone, sits in the middle on a wide screen. Named, focused when it opens,
-// closed by Escape, ✕ or a tap outside, and focus goes back to what opened it. Inside the reader it takes the paper's
-// colours (CSS variables from .reader).
+// closed by Escape, ✕ or a tap outside, and focus goes back to what opened it. Tab goes round inside
+// it. Inside the reader it takes the paper's colours (CSS variables from .reader).
 //
 // A clear sheet leaves the page undimmed and stays at the bottom on every screen, so a change made in it can be seen
 // on the page above. A sheet with more to show opens short; its head can be dragged up for the rest, down for less, then
@@ -10,6 +10,12 @@ import { Icon } from './Icon'
 
 /** How far the head must be dragged to count */
 const PULL = 40
+
+/** What Tab reaches inside the sheet as it is now, in order */
+const stops = (sheet: HTMLElement) =>
+  [...sheet.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')].filter(
+    (el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0,
+  )
 
 export function Sheet({
   title,
@@ -37,6 +43,18 @@ export function Sheet({
         e.preventDefault()
         e.stopPropagation()
         close.current()
+      } else if (e.key === 'Tab' && ref.current) {
+        // past the last stop comes the first, and before the first the last; in between the browser moves on its own
+        const all = stops(ref.current)
+        const at = document.activeElement
+        const within = ref.current.contains(at)
+        const next = e.shiftKey
+          ? (!within || at === ref.current || at === all[0]) && all.at(-1)
+          : (!within || at === all.at(-1)) && all[0]
+        if (next) {
+          e.preventDefault()
+          next.focus()
+        }
       }
     }
     window.addEventListener('keydown', onKey, true)

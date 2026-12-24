@@ -26,6 +26,8 @@ export interface BookMeta {
   /** True for the seed books that hold selections only, until their full verified text is added */
   excerpt?: boolean
   added?: number
+  /** When an added book was deleted; it can be put back for a while (deleted.ts), then it is erased */
+  deleted?: number
 }
 
 export interface Book extends BookMeta {

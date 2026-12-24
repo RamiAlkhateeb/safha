@@ -260,10 +260,16 @@ svg {
   gap: 8px;
   text-decoration: none;
 }
+/* the state under the title lines up across a row, whether titles take one line or two */
+.book-link {
+  flex: 1;
+  gap: 5px;
+}
 .book b {
   font-size: 15px;
   font-weight: 600;
-  line-height: 1.4;
+  /* lines tall enough for the dots and marks of their letters: the clipping after the second line cuts what sticks out */
+  line-height: 1.7;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -288,12 +294,46 @@ svg {
   block-size: 100%;
   background: var(--accent);
 }
+/* A small bin at the end of the state, its edge under the cover's. It takes a finger's 44px without making the card
+   taller: the room is borrowed from the gaps around it, and none from the title above, which opens the book */
 .remove {
-  font-size: 13px;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-block: -8px;
+  margin-inline: auto -16px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
   color: var(--muted);
-  text-decoration: underline;
-  align-self: flex-start;
-  min-block-size: 32px;
+}
+@media (hover: hover) {
+  .remove:hover {
+    color: var(--error);
+  }
+}
+.link-btn {
+  min-block-size: 44px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+.link-btn.quiet {
+  color: var(--muted);
+}
+.link-btn.danger {
+  color: var(--error);
+}
+.shelf + .link-btn {
+  margin-block-start: 12px;
+}
+.shelf-error {
+  margin-block-end: 14px;
+}
+.shelf-error p {
+  margin: 0;
+  color: var(--error);
+  font-size: 14px;
 }
 .add-tile {
   aspect-ratio: 2 / 3;
@@ -456,6 +496,8 @@ mark.p {
   padding-inline: 15cqw 10cqw;
 }
 .cover-title {
+  /* a word longer than the cover breaks (coverTitleSize). No clipping here: it cuts the marks above and below letters */
+  overflow-wrap: anywhere;
   font-weight: 600;
   line-height: 1.14;
   font-family: 'Literata', var(--bookish);
@@ -646,6 +688,39 @@ mark.p {
   margin-block: 14px 0;
 }
 
+/* the deleted books (RecentlyDeletedSheet): a small cover, then the title, the days left and the two buttons */
+.deleted {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.deleted li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  padding-block: 14px 6px;
+  border-block-start: 1px solid var(--line);
+}
+.deleted b,
+.deleted small {
+  display: block;
+}
+.deleted b {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.deleted small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.deleted-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
 /* ---------- toast ---------- */
 .toast {
   position: fixed;
@@ -687,6 +762,13 @@ mark.p {
   text-align: center;
   padding: 24px;
   gap: 4px;
+}
+.missing p {
+  margin: 0;
+}
+.missing .link-btn {
+  display: grid;
+  place-items: center;
 }
 .missing h1 {
   font: 700 26px/1.4 var(--bookish);

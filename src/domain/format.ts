@@ -9,13 +9,14 @@ export const percent = (fraction: number): string => `${num(Math.round(Math.min(
 
 /**
  * A count with its Arabic noun: 1 → the noun alone, 2 → the dual, 3–10 → number + plural, 11 and up → number + singular.
- * Forms are [singular, dual, plural], e.g. ['دقيقة', 'دقيقتان', 'دقائق'].
+ * Forms are [singular, dual, plural], e.g. ['دقيقة', 'دقيقتان', 'دقائق'], and a fourth for 11 and up where it is written
+ * differently from the singular ('يومًا').
  */
-export function counted(n: number, [one, two, few]: readonly [string, string, string]): string {
+export function counted(n: number, [one, two, few, many = one]: readonly [string, string, string, string?]): string {
   if (n === 1) return one
   if (n === 2) return two
   if (n >= 3 && n <= 10) return `${num(n)} ${few}`
-  return `${num(n)} ${one}`
+  return `${num(n)} ${many}`
 }
 
 const MINUTE = ['دقيقة', 'دقيقتان', 'دقائق'] as const

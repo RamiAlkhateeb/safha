@@ -1,6 +1,7 @@
 // The library (/): the book you're reading on a band in its cover's colour, then your added books and the free books,
-// and a tab with every highlight.
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+// and a tab with every highlight. Any book can be deleted: an added one, after a question (DeleteSheet), goes to the
+// deleted books (RecentlyDeletedSheet) until it is erased; a free one only leaves the shelf and can be put back.
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SEEDS } from '../books/catalog'
 import { Cover } from '../components/Cover'
@@ -12,25 +13,30 @@ import { isFinished } from '../domain/reading'
 import { dirOf } from '../domain/text'
 import type { BookMeta, Position } from '../domain/types'
 import { dropFromCache } from '../state/books'
-import { getUpload, removeUpload, saveUpload, useUploads } from '../state/library'
+import { deleteUpload, restoreUpload, retryUploads, useUploads } from '../state/library'
 import { useStore } from '../state/persisted'
 import { offerUpdate, useUpdateReady } from '../state/pwa'
-import { bookmarksStore, forgetBook, highlightsStore, positionsStore, prefsStore } from '../state/reading'
+import { bookmarksStore, hideSeed, highlightsStore, positionsStore, prefsStore, showSeeds } from '../state/reading'
 import { clearToast, toast, toastUndo } from '../state/toast'
 import { DeleteSheet } from './DeleteSheet'
 import { ImportSheet } from './ImportSheet'
 import { InstallHint } from './InstallHint'
+import { RecentlyDeletedSheet } from './RecentlyDeletedSheet'
 
 export default function LibraryPage() {
-  const { books: uploads } = useUploads()
+  const { status, books: uploads, deleted } = useUploads()
   const positions = useStore(positionsStore)
   const prefs = useStore(prefsStore)
   const highlights = useStore(highlightsStore)
   const bookmarks = useStore(bookmarksStore)
   const [tab, setTab] = useState<'books' | 'highlights'>('books')
   const [importing, setImporting] = useState(false)
-  const all = [...uploads, ...SEEDS]
-  const current = all.find((b) => b.id === prefs.last) ?? SEEDS[0]
+  const [showDeleted, setShowDeleted] = useState(false)
+  const closeDeleted = useCallback(() => setShowDeleted(false), [])
+  const seeds = SEEDS.filter((b) => !prefs.hidden.includes(b.id))
+  const all = [...uploads, ...seeds]
+  // none when every book was deleted
+  const current: BookMeta | undefined = all.find((b) => b.id === prefs.last) ?? seeds[0] ?? uploads[0]
   const kept = uploads.length > 0 || highlights.length > 0 || bookmarks.length > 0 || Object.keys(positions).length > 0
 
   // a new version of the app is offered here, never over a page being read
@@ -39,12 +45,25 @@ export default function LibraryPage() {
     if (updateReady) offerUpdate()
   }, [updateReady])
 
+  const retry = async () => {
+    if (!(await retryUploads())) toast('ما زال الوصول إليها متعذّرًا. أغلق التطبيق ثم افتحه من جديد.', 4200)
+  }
+
   const mine = (
     <section aria-labelledby="mine-h">
       <h2 className="shelf-title" id="mine-h">أضفتها أنت</h2>
-      <p className="shelf-note">
-        {uploads.length ? 'ملفات EPUB أو Markdown محفوظة على هذا الجهاز.' : 'افتح ملف EPUB أو Markdown واقرأه هنا كتابًا.'}
-      </p>
+      {status === 'failed' ? (
+        <div className="shelf-error" role="alert">
+          <p>تعذّر الوصول إلى الكتب التي أضفتها في هذا المتصفح.</p>
+          <button type="button" className="link-btn" onClick={retry}>
+            حاول مرة أخرى
+          </button>
+        </div>
+      ) : (
+        <p className="shelf-note">
+          {uploads.length ? 'ملفات EPUB أو Markdown محفوظة على هذا الجهاز.' : 'افتح ملف EPUB أو Markdown واقرأه هنا كتابًا.'}
+        </p>
+      )}
       <div className="shelf">
         {uploads.map((b) => (
           <BookCard key={b.id} book={b} pos={positions[b.id]} />
@@ -54,8 +73,19 @@ export default function LibraryPage() {
           أضف ملف EPUB أو Markdown
         </button>
       </div>
+      {deleted.length > 0 && (
+        <button type="button" className="link-btn" onClick={() => setShowDeleted(true)}>
+          المحذوفة مؤخرًا
+        </button>
+      )}
     </section>
   )
+
+  // the added books come first, unless there are none
+  const mineFirst = uploads.length > 0 || status === 'failed'
+  // The added books are read in a few milliseconds. Until then nothing is shown in their place: the band would hold
+  // another book, and the shelves would move
+  const ready = status !== 'loading'
 
   return (
     <div className="library">
@@ -70,9 +100,9 @@ export default function LibraryPage() {
         </button>
       </header>
 
-      <Hero book={current} pos={positions[current.id]} />
+      {ready && current && <Hero book={current} pos={positions[current.id]} />}
 
-      <main className="wrap">
+      <main className="wrap" hidden={!ready}>
         <InstallHint kept={kept} />
         <div className="tabs" role="tablist" aria-label="عرض المكتبة">
           <button role="tab" type="button" aria-selected={tab === 'books'} onClick={() => setTab('books')}>
@@ -85,17 +115,24 @@ export default function LibraryPage() {
 
         {tab === 'books' ? (
           <div role="tabpanel">
-            {uploads.length > 0 && mine}
+            {mineFirst && mine}
             <section aria-labelledby="free-h">
               <h2 className="shelf-title" id="free-h">كتب مجانية</h2>
-              <p className="shelf-note">من كتب التراث العربي، متاحة للجميع.</p>
+              <p className="shelf-note">
+                {seeds.length ? 'من كتب التراث العربي، متاحة للجميع.' : 'حذفتها كلها من مكتبتك، ويمكنك إعادتها متى شئت.'}
+              </p>
               <div className="shelf">
-                {SEEDS.map((b) => (
+                {seeds.map((b) => (
                   <BookCard key={b.id} book={b} pos={positions[b.id]} />
                 ))}
               </div>
+              {seeds.length < SEEDS.length && (
+                <button type="button" className="link-btn" onClick={showSeeds}>
+                  أعد الكتب المجانية المحذوفة
+                </button>
+              )}
             </section>
-            {uploads.length === 0 && mine}
+            {!mineFirst && mine}
           </div>
         ) : (
           <div role="tabpanel">
@@ -109,6 +146,7 @@ export default function LibraryPage() {
         </p>
       </main>
       {importing && <ImportSheet onClose={() => setImporting(false)} />}
+      {showDeleted && <RecentlyDeletedSheet books={deleted} onClose={closeDeleted} />}
     </div>
   )
 }
@@ -165,24 +203,23 @@ function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
 function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
   const state = !pos ? 'جديد' : isFinished(pos.pct) ? 'انتهيت' : percent(pos.pct)
   const [asking, setAsking] = useState(false)
-  const removing = useRef(false)
   const ask = () => {
+    // a free book is only hidden, with its place and marks, and can always be put back: nothing to ask
+    if (book.source === 'seed') return toastUndo('حُذف الكتاب من مكتبتك', hideSeed(book.id))
     // a message left from before would cover the sheet's buttons
     clearToast()
     setAsking(true)
   }
   const remove = async () => {
-    if (removing.current) return
-    removing.current = true
     setAsking(false)
-    // kept until the message goes, so Undo can save the book again as it was
-    const saved = await getUpload(book.id).catch(() => undefined)
-    await removeUpload(book.id)
+    try {
+      await deleteUpload(book.id)
+    } catch {
+      return toast('تعذّر حذف الكتاب. حاول مرة أخرى.')
+    }
     dropFromCache(book.id)
-    const restore = forgetBook(book.id)
-    if (!saved) return toast('حُذف الكتاب من هذا الجهاز')
-    toastUndo('حُذف الكتاب من هذا الجهاز', () => {
-      void saveUpload(saved).then(restore, () => toast('تعذّرت إعادة الكتاب: مساحة التخزين في المتصفح ممتلئة أو محجوبة.', 4200))
+    toastUndo('حُذف الكتاب من مكتبتك', () => {
+      void restoreUpload(book.id).catch(() => toast('تعذّرت إعادة الكتاب. حاول مرة أخرى.'))
     })
   }
   return (
@@ -192,16 +229,17 @@ function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
         <b dir="auto">{book.title}</b>
       </Link>
       <div className="book-state">
-        <span>
-          <i style={{ inlineSize: pos ? `${(pos.pct * 100).toFixed(1)}%` : 0 }} />
-        </span>
+        {/* the bar is for a book under way: a new or finished one says so in a word */}
+        {pos && !isFinished(pos.pct) && (
+          <span>
+            <i style={{ inlineSize: `${(pos.pct * 100).toFixed(1)}%` }} />
+          </span>
+        )}
         {state}
-      </div>
-      {book.source === 'upload' && (
-        <button type="button" className="remove" onClick={ask}>
-          حذف
+        <button type="button" className="remove" onClick={ask} aria-label={`حذف «${book.title}»`} title="حذف الكتاب">
+          <Icon name="trash" size={18} />
         </button>
-      )}
+      </div>
       {asking && <DeleteSheet title={book.title} onDelete={remove} onClose={() => setAsking(false)} />}
     </div>
   )

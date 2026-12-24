@@ -11,6 +11,7 @@ const PATHS = {
   prevChapter: 'M6 6l6 6-6 6M16 6v12',
   nextChapter: 'M18 6l-6 6 6 6M8 6v12',
   book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM12 7v6M9 10h6',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   copy: 'M9 9h10v12H9zM5 15H4V3h12v1',
   // opens something below it; turned over (CSS) once open
   chevron: 'M6 9l6 6 6-6',

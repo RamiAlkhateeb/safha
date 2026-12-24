@@ -15,6 +15,10 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. No account
 - Every imported book goes through `sanitize()` (`src/import/sanitize.ts`, DOMPurify). Never put book HTML in the page any other way.
 - A reading position is a **character offset in the chapter** (`Position.off`), never a page number, so it survives size, font and screen changes. Highlights and bookmarks are offsets too. Offsets count `textContent` of the chapter (the chapter heading `.chap` added by the reader comes first and is skipped).
 - Free books are public-domain Arabic texts. The files in `src/books/` are development selections until checked against reliable editions; keep `excerpt: true` on them until then.
+- Any book can be deleted from the library, with Undo. An added book asks first (`DeleteSheet`), then is marked (`BookMeta.deleted`, `deleteUpload`) and listed under "المحذوفة مؤخرًا" with its place and marks kept; after 30 days, or when asked there, it is erased with them (`eraseUpload`, `forgetBook`). A free book is part of the app, so it is only hidden (`Prefs.hidden`, `hideSeed`), keeps its place and marks, and can be put back at any time. Nothing may assume there is always a book to show.
+- A file added again opens the book it made before (`sameUpload`: same title, author and text), and brings it back if it was deleted.
+- Failing is not being empty: when added books can't be read the library says so (`useUploads().status`), and a screen that can't load shows the router's Arabic error screen (`Failed` in `src/app/App.tsx`). Don't turn a failed read into an empty list or a missing book.
+- Leaving a book goes back in the browser's history to the library, not to a new copy of it (`leave` in `ReaderPage`), so Back in the library never reopens the book.
 - PDF, MOBI, AZW and KFX are refused with an Arabic explanation (`src/import/index.ts`).
 - **Installable and offline** (`vite-plugin-pwa` in `vite.config.ts`, registered by `src/state/pwa.ts`). The service worker precaches every built file, so anything the app needs must go through the build (imported, or in `public/`). A new version waits for the library's "حدّث" or the next launch, never skips waiting on its own: an open page would ask for files the new version no longer has. Nothing about updates or installing is shown in the reader. No service worker in dev.
 
@@ -25,7 +29,7 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. No account
 | `src/import/` | file → book: Markdown (`marked`, verse fences), EPUB (`JSZip`), sanitising | `domain` |
 | `src/books/` | the free books (`catalog.ts` + one `.md` each) | `domain` |
 | `src/state/` | persisted stores (`createPersistedStore`, localStorage keys `safha:*:v1`), the IndexedDB library of added books, the book loader, toasts, the service worker and install prompt (`pwa.ts`) | `domain`, `import`, `books` |
-| `src/components/` | shared UI: `Sheet` (modal dialog), `Cover`, `Icon`, `Logo`, `Toaster` | `domain`, `state` |
+| `src/components/` | shared UI: `Sheet` (modal dialog; Tab stays inside it), `Cover`, `Icon`, `Logo`, `Toaster` | `domain`, `state` |
 | `src/library/` | the library screen and the add-a-book sheet | everything above |
 | `src/reader/` | the reader: `engine.ts` (`Paginator`, columns, offsets, marks), `ReaderPage`, its sheets | everything above |
 | `src/app/` | router | anything |
