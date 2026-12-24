@@ -1,6 +1,7 @@
 // Safha as an installed app: the manifest, the service worker that keeps every file for use offline, the offer to
 // install it, and the status bar's colour.
 import { expect, test, type Page } from '@playwright/test'
+import { chap } from './reader'
 
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
@@ -49,7 +50,7 @@ test('after one visit the app opens without a connection: the library, a book, a
 
   // the reader and the free books are loaded only when a book opens, so they come from the worker too
   await page.getByRole('link', { name: 'ابدأ القراءة' }).click()
-  await expect(page.locator('.chap')).toHaveText('باب الأسد والثور')
+  await expect(chap(page)).toHaveText('باب الأسد والثور')
   // the reading face, not a fallback
   await expect
     .poll(() =>
@@ -62,7 +63,7 @@ test('after one visit the app opens without a connection: the library, a book, a
 
   // a link straight into a book (the address of a page the server has no file for)
   await page.goto('./read/muqaddima')
-  await expect(page.locator('.chap').first()).toBeVisible()
+  await expect(chap(page)).toBeVisible()
 
   expect(failed).toEqual([])
 })
@@ -72,7 +73,7 @@ test('the status bar takes the paper of an open book, and the library colour aga
   expect(await statusBar(page)).toBe('#ffffff')
   await page.evaluate(() => localStorage.setItem('safha:settings:v1', JSON.stringify({ paper: 'ivory' })))
   await page.goto('./read/kalila')
-  await expect(page.locator('.chap')).toBeVisible()
+  await expect(chap(page)).toBeVisible()
   expect(await statusBar(page)).toBe('#f6efdf')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
@@ -99,7 +100,7 @@ test('Chrome offers its install button once there is something to keep', async (
   await expect(card).toHaveCount(0)
 
   await page.goto('./read/kalila')
-  await expect(page.locator('.chap')).toBeVisible()
+  await expect(chap(page)).toBeVisible()
   await page.goto('./')
   await offer()
   await expect(card).toBeVisible()
@@ -120,7 +121,7 @@ test.describe('on an iPhone', () => {
     await expect(card).not.toContainText('لا ينتقل')
 
     await page.goto('./read/kalila')
-    await expect(page.locator('.chap')).toBeVisible()
+    await expect(chap(page)).toBeVisible()
     await page.goto('./')
     await expect(card).toContainText('ولا ينتقل إلى التطبيق')
 
