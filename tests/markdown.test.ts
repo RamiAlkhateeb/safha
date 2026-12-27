@@ -32,6 +32,12 @@ describe('Markdown → book', () => {
     expect(p.chapters[0].html).toContain('<span class="ajuz">شطر ثان</span>')
   })
 
+  it('keeps a direction, a language and joined table cells', () => {
+    const p = parseMarkdown('## فصل\n\n<p>المعادلة <span dir="ltr" lang="en">1 + 2 = 3</span></p>\n\n<table><tr><td colspan="2">خلية</td></tr></table>')
+    expect(p.chapters[0].html).toMatch(/<span (dir="ltr" lang="en"|lang="en" dir="ltr")>/)
+    expect(p.chapters[0].html).toContain('colspan="2"')
+  })
+
   it('drops scripts, handlers, styles, links and foreign classes', () => {
     const p = parseMarkdown('## فصل\n\n<p class="evil poem" style="color:red" onclick="alert(1)">نص <a href="https://example.com">رابط</a></p>\n\n<script>alert(1)</script><img src="https://example.com/x.png">')
     const html = p.chapters[0].html

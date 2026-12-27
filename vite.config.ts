@@ -1,8 +1,10 @@
 /// <reference types="vitest/config" />
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { SEEDS } from './src/books/seeds.ts'
 
 // GitHub Pages serves a project site at https://<owner>.github.io/<repo>/, so production builds need that subpath.
 // The repo name comes from Actions' GITHUB_REPOSITORY ("owner/repo"); 'safha' is the fallback for local
@@ -30,11 +32,54 @@ function themeColor(): Plugin {
   }
 }
 
+const owner = process.env.GITHUB_REPOSITORY?.split('/')[0] ?? 'ramialkhateeb'
+const site = `https://${owner.toLowerCase()}.github.io${pagesBase}`
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+
+/**
+ * A page for every free book, read/<id>.html: the app's own page with the book's name, line and picture. A book's address
+ * is what gets shared and put in a profile; without a file there, GitHub Pages answers it with a 404 (the app still
+ * opens, from 404.html) and an app that shows links as cards has nothing to show.
+ */
+function bookPages(): Plugin {
+  return {
+    name: 'safha-book-pages',
+    apply: 'build',
+    enforce: 'post',
+    writeBundle({ dir }) {
+      const page = readFileSync(join(dir!, 'index.html'), 'utf8')
+      mkdirSync(join(dir!, 'read'), { recursive: true })
+      for (const { id, title, author, blurb = '', sample } of SEEDS) {
+        const name = `${title}${sample ? `: ${sample.free} مجانًا` : ` · ${author}`}`
+        const card = {
+          'og:type': 'book',
+          'og:site_name': 'صفحة',
+          'og:title': name,
+          'og:description': blurb,
+          'og:url': `${site}read/${id}`,
+          // drawn by scripts/share.mjs
+          'og:image': `${site}${sample ? `share/${id}.png` : 'icon-512.png'}`,
+        }
+        const tags = Object.entries(card).map(([property, content]) => `<meta property="${property}" content="${esc(content)}" />`)
+        if (sample) tags.push('<meta name="twitter:card" content="summary_large_image" />')
+        writeFileSync(
+          join(dir!, 'read', `${id}.html`),
+          page
+            .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(name)} · صفحة</title>`)
+            .replace(/(<meta name="description" content=")[^"]*/, (_, start: string) => start + esc(blurb))
+            .replace('</head>', () => `\n    ${tags.join('\n    ')}\n  </head>`),
+        )
+      }
+    },
+  }
+}
+
 export default defineConfig({
   base,
   plugins: [
     react(),
     themeColor(),
+    bookPages(),
     // Installable and usable offline: a manifest for the home screen, and a service worker that keeps the app's files
     // (src/state/pwa.ts registers it). A new version waits until the library's "حدّث", or until the app is next
     // opened, so an open page never asks for files the new version no longer has.
@@ -66,7 +111,8 @@ export default defineConfig({
         // are added on their own). The .woff copies are for browsers too old for a service worker, and Literata's
         // Cyrillic, Greek and Vietnamese letters wait until a book uses them (below).
         globPatterns: ['**/*.{html,js,css,svg,woff2}'],
-        globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
+        // The books' own pages (bookPages) are for links from outside: once installed, index.html answers for them.
+        globIgnores: ['read/**', '**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
         navigateFallback: 'index.html',
         clientsClaim: true,
         cleanupOutdatedCaches: true,

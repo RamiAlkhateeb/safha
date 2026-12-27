@@ -160,14 +160,38 @@
   margin: 1em auto;
   break-inside: avoid;
 }
+/* A picture and its caption stay on one page. The browser's own side margins would take a quarter of a phone's page */
+.flow figure {
+  margin: 1.2em 0;
+  break-inside: avoid;
+}
+.flow figure img {
+  margin-block: 0 0.5em;
+  border-radius: 12px;
+}
+.flow figcaption {
+  font-size: 0.8em;
+  line-height: 1.7;
+  text-align: center;
+}
 .flow pre {
   white-space: pre-wrap;
   font-size: 0.85em;
   break-inside: avoid;
 }
+/* A table stays on one page unless it is longer than one, and then breaks between rows, never after its headings. Its
+   text stops growing where a phone's page would cut the columns off */
 .flow table {
   border-collapse: collapse;
-  font-size: 0.9em;
+  font-size: min(0.9em, max(4.4vw, 14px));
+  margin-block: 1em;
+  break-inside: avoid;
+}
+.flow tr {
+  break-inside: avoid;
+}
+.flow thead {
+  break-after: avoid;
 }
 .flow td,
 .flow th {
@@ -259,6 +283,26 @@
   font: 700 1.5em/1.4 var(--face);
   color: var(--tx);
   margin-block-end: 0.5em;
+}
+/* The end of a sample: the chapters left, and the shop. Its size does not follow the text's, so the button is on the page
+   at every setting */
+.endnote.sample {
+  font-size: 15px;
+  line-height: 1.7;
+  padding-block-start: min(20%, 80px);
+}
+.endnote.sample ul {
+  list-style: none;
+  margin: 12px 0 8px;
+  padding: 0;
+}
+.endnote.sample li {
+  padding-block: 8px;
+  border-block-end: 1px solid var(--rl);
+  color: var(--tx);
+}
+.endnote.sample .go {
+  max-inline-size: 420px;
 }
 /* A hidden copy of the page, where the engine lays out other chapters to count the book's pages */
 .flow.probe {
@@ -616,6 +660,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* the chapters a sample does not have */
+.toc-rest {
+  min-block-size: 52px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--rl);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  color: var(--dim);
 }
 .toc-empty {
   padding-block: 18px;

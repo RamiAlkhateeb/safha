@@ -182,7 +182,7 @@ test.describe('without the service worker', () => {
   test.use({ serviceWorkers: 'block' })
 
   test('a book whose files do not load says so in Arabic, and can be tried again', async ({ page }) => {
-    for (const files of [/assets\/ReaderPage-.*\.js/, /assets\/kalila-.*\.js/]) {
+    for (const files of [/assets\/ReaderPage-.*\.js/, /assets\/investing-.*\.js/]) {
       await page.route(files, (r) => r.abort())
       await page.goto('./')
       await page.locator('.hero .go').click()

@@ -50,7 +50,7 @@ test('after one visit the app opens without a connection: the library, a book, a
 
   // the reader and the free books are loaded only when a book opens, so they come from the worker too
   await page.getByRole('link', { name: 'ابدأ القراءة' }).click()
-  await expect(chap(page)).toHaveText('باب الأسد والثور')
+  await expect(chap(page)).toHaveText('قبل أن تبدأ')
   // the reading face, not a fallback
   await expect
     .poll(() =>
@@ -61,7 +61,7 @@ test('after one visit the app opens without a connection: the library, a book, a
     )
     .toBe(true)
 
-  // a link straight into a book (the address of a page the server has no file for)
+  // a link straight into a book (an address the worker answers with the app's page)
   await page.goto('./read/muqaddima')
   await expect(chap(page)).toBeVisible()
 

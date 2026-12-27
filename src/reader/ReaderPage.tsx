@@ -1,13 +1,14 @@
 // The reader (/read/:bookId). The page fills the screen; a tap in the middle shows the bars, a tap on either side or a
 // swipe turns the page (for an Arabic book the next page is on the left, as in a printed Arabic book). Selecting text
 // offers highlight colours and Copy. Settings, contents and highlights open in sheets.
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type PointerEvent } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { BUY } from '../components/BuyLink'
 import { Icon } from '../components/Icon'
 import { duration, pageOf, percent } from '../domain/format'
 import { FACES, LINE_HEIGHTS, MARGINS, TEXT_SIZES, bookProgress, minutesLeft, paperFor } from '../domain/reading'
 import { dirOf, firstWords } from '../domain/text'
-import type { Book, Highlight, HighlightColor } from '../domain/types'
+import type { Book, Highlight, HighlightColor, Sample } from '../domain/types'
 import { loadBook } from '../state/books'
 import { useStore } from '../state/persisted'
 import { bookmarksStore, highlightsStore, newId, positionsStore, prefsStore, settingsStore } from '../state/reading'
@@ -36,12 +37,19 @@ function chapterHTML(book: Book, i: number): string {
   const c = book.chapters[i]
   let html = `<div class="chap"><div>${esc(c.title)}</div></div>${c.html}`
   if (i === book.chapters.length - 1) {
-    html += book.excerpt
-      ? '<div class="endnote"><b>نهاية المختارات</b>هذه مختارات من الكتاب، وسيُضاف نصّه الكامل لاحقًا.</div>'
-      : `<div class="endnote"><b>تمّ الكتاب</b>${esc(book.title)}</div>`
+    html += book.sample
+      ? sampleEnd(book.sample)
+      : book.excerpt
+        ? '<div class="endnote"><b>نهاية المختارات</b>هذه مختارات من الكتاب، وسيُضاف نصّه الكامل لاحقًا.</div>'
+        : `<div class="endnote"><b>تمّ الكتاب</b>${esc(book.title)}</div>`
   }
   return html
 }
+
+/** The page after a sample's last chapter: what the full book adds, and the way to it */
+const sampleEnd = ({ rest, shop }: Sample) =>
+  `<div class="endnote sample"><b>انتهى الجزء المجاني</b>بقي في الكتاب الكامل:<ul>${rest.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` +
+  `<a class="go solid" href="${esc(shop)}" target="_blank" rel="noopener">${BUY}</a></div>`
 
 export default function ReaderPage() {
   const { bookId = '' } = useParams()
@@ -263,7 +271,7 @@ export default function ReaderPage() {
   const drag = useRef<{ x: number; y: number; dx: number; on: boolean; id: number } | null>(null)
   const swallowClick = useRef(false)
   const hadSelection = useRef(false)
-  const inBars = (t: EventTarget) => !!(t as Element).closest?.('.chrome-top, .chrome-bot, .selbar, .status button, .scrim')
+  const inBars = (t: EventTarget) => !!(t as Element).closest?.('.chrome-top, .chrome-bot, .selbar, .status button, .scrim, .endnote a')
 
   const onPointerDown = (e: PointerEvent) => {
     swallowClick.current = false
@@ -376,6 +384,13 @@ export default function ReaderPage() {
     return () => stage.removeEventListener('scroll', onScroll)
   }, [book])
 
+  // The shop's link can be reached with Tab from any page of its chapter: its page is turned to, or it would be focused
+  // out of sight
+  const onFocus = (ev: FocusEvent) => {
+    const e = engine.current
+    if (e && settings.mode === 'pages' && (ev.target as Element).closest('.endnote a') && e.page < e.pages - 1) e.go(e.pages - 1, false)
+  }
+
   const currentSelection = () => engine.current?.selection() ?? lastSel.current
   const addHighlight = (c: HighlightColor) => {
     const s = currentSelection()
@@ -463,6 +478,7 @@ export default function ReaderPage() {
       data-paper={paper}
       style={style}
       onClick={onClick}
+      onFocus={onFocus}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

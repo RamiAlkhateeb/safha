@@ -11,6 +11,8 @@ const TAGS = [
   'mark',
 ]
 const ATTRS = ['src', 'alt', 'colspan', 'rowspan', 'lang', 'dir', 'title', 'class']
+/** Attributes that never hold an address: without this DOMPurify checks them against ALLOWED_URI_REGEXP and drops them */
+const NOT_ADDRESSES = ['colspan', 'rowspan', 'lang', 'dir']
 /** Classes the app writes itself; any other class is dropped */
 export const APP_CLASSES = new Set(['poem', 'bayt', 'sadr', 'ajuz'])
 
@@ -31,6 +33,7 @@ export function clean(html: string): string {
   return DOMPurify.sanitize(html, {
     ALLOWED_TAGS: TAGS,
     ALLOWED_ATTR: ATTRS,
+    ADD_URI_SAFE_ATTR: NOT_ADDRESSES,
     // Pictures only as data: URLs (inlined from the EPUB); links lose their address, so nothing leaves the app
     ALLOWED_URI_REGEXP: /^data:image\/(png|jpe?g|gif|webp);/i,
   })

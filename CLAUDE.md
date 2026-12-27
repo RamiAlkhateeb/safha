@@ -4,7 +4,7 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. No account
 
 ## Commands
 - `npm run dev`, `npm run build` (`tsc -b && vite build`), `npm run lint` (oxlint), `npm test` (vitest, `tests/`), `npm run test:e2e` (Playwright, `e2e/`, against a production build under `/safha/`; pass `--trace off` unless debugging).
-- `node scripts/icons.mjs` redraws the home-screen icons in `public/` (after the logo or the accent changes).
+- `node scripts/icons.mjs` redraws the home-screen icons in `public/` (after the logo or the accent changes); `node scripts/share.mjs` redraws the picture shown for a link to a sample (`public/share/<id>.png`, after its name, colours or free chapters change).
 
 ## Product rules
 - **Arabic only.** Every string on screen is Arabic, written directly in the components (no i18n layer). `<html lang="ar" dir="rtl">`. Use logical CSS properties (`inline-start`, `margin-inline`, …), never left/right, except where a page turn is physically left or right.
@@ -13,23 +13,26 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. No account
 - Pages turn the Arabic way: in an RTL book the next page is to the left, the left edge and ← go forward.
 - The reader's styles replace the book's: imported HTML keeps structure only (no inline styles, no classes but `poem`, `bayt`, `sadr`, `ajuz`).
 - Every imported book goes through `sanitize()` (`src/import/sanitize.ts`, DOMPurify). Never put book HTML in the page any other way.
+- A book's pictures are `src/books/<id>/<name>.webp`, written in its Markdown as `<img src="<name>.webp" alt="…">` and put in as `data:` URLs when it is opened (`loadSeedText`), as the sanitiser lets nothing else through.
 - A reading position is a **character offset in the chapter** (`Position.off`), never a page number, so it survives size, font and screen changes. Highlights and bookmarks are offsets too. Offsets count `textContent` of the chapter (the chapter heading `.chap` added by the reader comes first and is skipped).
-- Free books are public-domain Arabic texts. The files in `src/books/` are development selections until checked against reliable editions; keep `excerpt: true` on them until then.
+- **Samples**: a book that is sold has its first chapters here, free (`sample` in `src/books/seeds.ts`: what is free, the titles of the other chapters, the shop's address). They come first on the shelves and on a first visit's band; the page after the last free chapter, the contents list and the band link to the shop (`BuyLink`). This repository is public: **only the free chapters may ever be in it**, never the text of the others. The first is *أساسيات الاستثمار*, chapters 1 and 2.
+- The other free books are public-domain Arabic texts. The files in `src/books/` are development selections until checked against reliable editions; keep `excerpt: true` on them until then.
 - Any book can be deleted from the library, with Undo. An added book asks first (`DeleteSheet`), then is marked (`BookMeta.deleted`, `deleteUpload`) and listed under "المحذوفة مؤخرًا" with its place and marks kept; after 30 days, or when asked there, it is erased with them (`eraseUpload`, `forgetBook`). A free book is part of the app, so it is only hidden (`Prefs.hidden`, `hideSeed`), keeps its place and marks, and can be put back at any time. Nothing may assume there is always a book to show.
 - A file added again opens the book it made before (`sameUpload`: same title, author and text), and brings it back if it was deleted.
 - Failing is not being empty: when added books can't be read the library says so (`useUploads().status`), and a screen that can't load shows the router's Arabic error screen (`Failed` in `src/app/App.tsx`). Don't turn a failed read into an empty list or a missing book.
 - Leaving a book goes back in the browser's history to the library, not to a new copy of it (`leave` in `ReaderPage`), so Back in the library never reopens the book.
 - PDF, MOBI, AZW and KFX are refused with an Arabic explanation (`src/import/index.ts`).
 - **Installable and offline** (`vite-plugin-pwa` in `vite.config.ts`, registered by `src/state/pwa.ts`). The service worker precaches every built file, so anything the app needs must go through the build (imported, or in `public/`). A new version waits for the library's "حدّث" or the next launch, never skips waiting on its own: an open page would ask for files the new version no longer has. Nothing about updates or installing is shown in the reader. No service worker in dev.
+- **Every free book has a page of its own** in the build, `read/<id>.html` (`bookPages` in `vite.config.ts`): the app's page with the book's title, line and picture, so its address (`/safha/read/<id>`) can be shared or put in a profile. The service worker leaves these out.
 
 ## Layout
 | Folder | What lives there | May import |
 | --- | --- | --- |
 | `src/domain/` | pure rules: types, formatting, reading settings and time left, cover colours. No React, no browser storage | `domain` |
 | `src/import/` | file → book: Markdown (`marked`, verse fences), EPUB (`JSZip`), sanitising | `domain` |
-| `src/books/` | the free books (`catalog.ts` + one `.md` each) | `domain` |
+| `src/books/` | the free books: `seeds.ts` (the list, data only, as `vite.config.ts` reads it too), `catalog.ts` (loads a text), one `.md` each | `domain` |
 | `src/state/` | persisted stores (`createPersistedStore`, localStorage keys `safha:*:v1`), the IndexedDB library of added books, the book loader, toasts, the service worker and install prompt (`pwa.ts`) | `domain`, `import`, `books` |
-| `src/components/` | shared UI: `Sheet` (modal dialog; Tab stays inside it), `Cover`, `Icon`, `Logo`, `Toaster` | `domain`, `state` |
+| `src/components/` | shared UI: `Sheet` (modal dialog; Tab stays inside it), `Cover`, `BuyLink`, `Icon`, `Logo`, `Toaster` | `domain`, `state` |
 | `src/library/` | the library screen and the add-a-book sheet | everything above |
 | `src/reader/` | the reader: `engine.ts` (`Paginator`, columns, offsets, marks), `ReaderPage`, its sheets | everything above |
 | `src/app/` | router | anything |
