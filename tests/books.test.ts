@@ -31,6 +31,28 @@ describe('the free books', () => {
   })
 })
 
+describe('the samples', () => {
+  const samples = SEEDS.filter((b) => b.sample)
+
+  it.each(samples.map((b) => [b.id, b.sample!] as const))('%s: the free chapters only, and the way to the full book', async (id, { rest, shop }) => {
+    const { chapters } = parseMarkdown((await loadSeedText(id))!)
+    // this repository is public: a chapter that is sold must never be in it
+    for (const title of rest) expect(chapters.map((c) => c.title)).not.toContain(title)
+    expect(rest.length).toBeGreaterThan(0)
+    expect(new URL(shop).protocol).toBe('https:')
+  })
+
+  it.each(samples.map((b) => [b.id]))('%s: every picture is found and has its words', async (id) => {
+    const { chapters } = parseMarkdown((await loadSeedText(id))!)
+    const div = document.createElement('div')
+    div.innerHTML = chapters.map((c) => c.html).join('')
+    for (const img of div.querySelectorAll('img')) {
+      expect(img.getAttribute('src'), img.alt).toMatch(/^data:image\/webp;base64,/)
+      expect(img.alt).toBeTruthy()
+    }
+  })
+})
+
 describe('adding a file', () => {
   it('explains that PDF is not supported yet', async () => {
     const pdf = new File(['%PDF-1.7'], 'book.pdf', { type: 'application/pdf' })

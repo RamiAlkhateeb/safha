@@ -1,9 +1,11 @@
-// The library (/): the book you're reading on a band in its cover's colour, then your added books and the free books,
-// and a tab with every highlight. Any book can be deleted: an added one, after a question (DeleteSheet), goes to the
-// deleted books (RecentlyDeletedSheet) until it is erased; a free one only leaves the shelf and can be put back.
+// The library (/): the book you're reading on a band in its cover's colour, then your added books, the samples of books
+// that are sold and the free books, and a tab with every highlight. Any book can be deleted: an added one, after a
+// question (DeleteSheet), goes to the deleted books (RecentlyDeletedSheet) until it is erased; a free one only leaves the
+// shelf and can be put back.
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SEEDS } from '../books/catalog'
+import { BuyLink } from '../components/BuyLink'
 import { Cover } from '../components/Cover'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
@@ -34,6 +36,8 @@ export default function LibraryPage() {
   const [showDeleted, setShowDeleted] = useState(false)
   const closeDeleted = useCallback(() => setShowDeleted(false), [])
   const seeds = SEEDS.filter((b) => !prefs.hidden.includes(b.id))
+  const samples = seeds.filter((b) => b.sample)
+  const classics = seeds.filter((b) => !b.sample)
   const all = [...uploads, ...seeds]
   // none when every book was deleted
   const current: BookMeta | undefined = all.find((b) => b.id === prefs.last) ?? seeds[0] ?? uploads[0]
@@ -116,13 +120,24 @@ export default function LibraryPage() {
         {tab === 'books' ? (
           <div role="tabpanel">
             {mineFirst && mine}
+            {samples.length > 0 && (
+              <section aria-labelledby="samples-h">
+                <h2 className="shelf-title" id="samples-h">ابدأ مجانًا</h2>
+                <p className="shelf-note">الفصول الأولى من كتبنا، والكتاب الكامل في المتجر.</p>
+                <div className="shelf">
+                  {samples.map((b) => (
+                    <BookCard key={b.id} book={b} pos={positions[b.id]} />
+                  ))}
+                </div>
+              </section>
+            )}
             <section aria-labelledby="free-h">
               <h2 className="shelf-title" id="free-h">كتب مجانية</h2>
               <p className="shelf-note">
-                {seeds.length ? 'من كتب التراث العربي، متاحة للجميع.' : 'حذفتها كلها من مكتبتك، ويمكنك إعادتها متى شئت.'}
+                {classics.length ? 'من كتب التراث العربي، متاحة للجميع.' : 'حذفتها كلها من مكتبتك، ويمكنك إعادتها متى شئت.'}
               </p>
               <div className="shelf">
-                {seeds.map((b) => (
+                {classics.map((b) => (
                   <BookCard key={b.id} book={b} pos={positions[b.id]} />
                 ))}
               </div>
@@ -141,7 +156,7 @@ export default function LibraryPage() {
         )}
 
         <p className="foot">
-          الكتب المجانية هنا مختارات منها إلى أن تُضاف نصوصها الكاملة. والكتب التي تضيفها تُقرأ في هذا المتصفح وتبقى على
+          كتب التراث هنا مختارات منها إلى أن تُضاف نصوصها الكاملة. والكتب التي تضيفها تُقرأ في هذا المتصفح وتبقى على
           جهازك، ولا تُرفع إلى أي مكان.
         </p>
       </main>
@@ -156,13 +171,19 @@ function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
   const dir = dirOf(book.lang)
   // a finished book offers to start again: its saved place is the end note, and its snippet the end note's text
   const done = !!pos && isFinished(pos.pct)
-  const finishedLabel = book.excerpt ? 'انتهيت من المختارات' : 'انتهيت من قراءته'
+  const finishedLabel = book.sample ? 'انتهيت من الجزء المجاني' : book.excerpt ? 'انتهيت من المختارات' : 'انتهيت من قراءته'
+  const startLabel = book.sample ? `${book.sample.free} مجانًا` : 'ابدأ من هنا'
+  const read = (className: string) => (
+    <Link className={className} to={done ? `/read/${book.id}?ch=0&off=0` : `/read/${book.id}`}>
+      {done ? 'اقرأه من جديد' : pos ? 'تابع القراءة' : 'ابدأ القراءة'}
+    </Link>
+  )
   return (
     <section className="hero" style={{ '--cloth': cloth, '--letter': ink } as CSSProperties} aria-labelledby="hero-title">
       <div className="hero-in">
         <Cover book={book} />
         <div className="hero-text">
-          <small>{done ? finishedLabel : pos ? 'تابع القراءة' : 'ابدأ من هنا'}</small>
+          <small>{done ? finishedLabel : pos ? 'تابع القراءة' : startLabel}</small>
           <h1 id="hero-title" dir={dir} lang={book.lang}>
             {book.title}
           </h1>
@@ -191,9 +212,10 @@ function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
           )}
         </div>
         <div className="hero-act">
-          <Link className="go" to={done ? `/read/${book.id}?ch=0&off=0` : `/read/${book.id}`}>
-            {done ? 'اقرأه من جديد' : pos ? 'تابع القراءة' : 'ابدأ القراءة'}
-          </Link>
+          {/* a sample read to its end leads to the full book; until then reading comes first */}
+          {book.sample && done && <BuyLink sample={book.sample} className="go" />}
+          {read(book.sample && done ? 'hero-link' : 'go')}
+          {book.sample && !done && <BuyLink sample={book.sample} className="hero-link" />}
         </div>
       </div>
     </section>

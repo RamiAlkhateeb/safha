@@ -6,7 +6,8 @@ No accounts and no server: books you add, your place in each book, your highligh
 
 ## What it does
 
-- **Library**: the free books, the books you added, and a "continue reading" band for the last book you opened. A second tab lists every highlight across books. The bin under a book deletes it: an added book asks first, then waits under "المحذوفة مؤخرًا" for 30 days, where it can be put back with its place and highlights or erased at once; a free book only leaves the shelf, and "أعد الكتب المجانية المحذوفة" puts it back as it was.
+- **Samples**: the first chapters of a book that is sold, free to read; its last page, its contents and the library lead to the full book in the shop. The first is *أساسيات الاستثمار* (chapters 1 and 2 of 6), at `/safha/read/investing`.
+- **Library**: the samples, the free books, the books you added, and a "continue reading" band for the last book you opened. A second tab lists every highlight across books. The bin under a book deletes it: an added book asks first, then waits under "المحذوفة مؤخرًا" for 30 days, where it can be put back with its place and highlights or erased at once; a free book only leaves the shelf, and "أعد الكتب المجانية المحذوفة" puts it back as it was.
 - **Reader**: real pages (CSS columns), turned by a tap on the page edge, a swipe, or the arrow keys, the Arabic way (the next page is to the left). Two pages side by side on a wide screen. A scroll mode is in the text settings.
 - **Text settings**: a short sheet that keeps the page in view and changes it as you tap: size, three Arabic typefaces (Noto Naskh, Amiri, IBM Plex Sans Arabic), paper colour (white, ivory, grey, black). Line spacing, margins, page turns or scrolling and justification are under "المزيد", or a drag up on the sheet.
 - **Your place**: saved as a character offset in the chapter, not a page number, so it holds when you change the size or turn the phone.
@@ -32,7 +33,7 @@ A file you added before opens the book it made, not a second copy.
 
 ## The free books
 
-`src/books/`: one Markdown file per book, listed in `src/books/catalog.ts` (title, author, cover colours, blurb). **The current texts are short selections typed for development and must be checked against reliable editions** (for example Arabic Wikisource or Hindawi's free editions) before release, or replaced with the full texts. To add a book, drop a `.md` file there and add its entry to `SEEDS`.
+`src/books/`: one Markdown file per book, listed in `src/books/seeds.ts` (title, author, cover colours, blurb). **The current texts are short selections typed for development and must be checked against reliable editions** (for example Arabic Wikisource or Hindawi's free editions) before release, or replaced with the full texts. The samples are the exception: they are the owner's own books, their pictures are in `src/books/<id>/`, and only their free chapters may be here, because this repository is public. The shop's address is `SHOP` in `seeds.ts`. To add a book, drop a `.md` file there and add its entry to `SEEDS`.
 
 ## Commands
 
@@ -52,7 +53,7 @@ npm run dev
 | `npm test` | vitest: Arabic number formatting, reading rules, the Markdown and EPUB importers, the seed books |
 | `npm run test:e2e` | Playwright smoke tests against a production build under `/safha/` (`npx playwright install chromium` first) |
 
-`node scripts/icons.mjs` redraws the home-screen icons in `public/` from the logo (the word صفحة in Amiri on the accent colour).
+`node scripts/icons.mjs` redraws the home-screen icons in `public/` from the logo (the word صفحة in Amiri on the accent colour), and `node scripts/share.mjs` the picture shown for a link to a sample.
 
 ## Deploying
 

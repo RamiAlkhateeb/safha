@@ -1,4 +1,5 @@
 // Contents, bookmarks and highlights of the open book, one tab each.
+import { BuyLink } from '../components/BuyLink'
 import { Sheet } from '../components/Sheet'
 import { duration } from '../domain/format'
 import { WPM } from '../domain/reading'
@@ -55,6 +56,15 @@ export function ContentsSheet({
               </button>
             </li>
           ))}
+        {tab === 'toc' &&
+          book.sample?.rest.map((title) => (
+            <li key={title} className="toc-rest">
+              <span className="toc-text" dir={dir}>
+                {title}
+              </span>
+              <span className="toc-meta">في الكتاب الكامل</span>
+            </li>
+          ))}
         {tab === 'bookmarks' &&
           (bookmarks.length ? (
             bookmarks.map((m) => (
@@ -86,6 +96,7 @@ export function ContentsSheet({
             <li className="toc-empty">لا تمييزات في هذا الكتاب بعد. حدّد نصًّا ثم اختر لونًا.</li>
           ))}
       </ul>
+      {tab === 'toc' && book.sample && <BuyLink sample={book.sample} className="go solid" />}
     </Sheet>
   )
 }

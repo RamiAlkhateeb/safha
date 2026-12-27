@@ -15,7 +15,7 @@ test('the library is in Arabic and right-to-left', async ({ page }) => {
 
 test('a book opens, turns its pages the Arabic way and keeps the place', async ({ page }) => {
   await page.goto('./')
-  await page.getByRole('link', { name: 'ابدأ القراءة' }).click()
+  await page.getByRole('link', { name: /^كليلة ودمنة/ }).click()
   await expect(chap(page)).toHaveText('باب الأسد والثور')
   expect(await pageInChapter(page)).toBe('1')
   // the next page of an Arabic book is on the left
@@ -217,7 +217,7 @@ test('a free book can be deleted, and put back with its place and highlights', a
   // Undo puts it back on its shelf and on the band
   await remove.click()
   await expect(card).toHaveCount(0)
-  await expect(hero).toHaveText('كليلة ودمنة')
+  await expect(hero).toHaveText('أساسيات الاستثمار')
   await page.getByRole('button', { name: 'تراجع' }).click()
   await expect(card).toBeVisible()
   await expect(hero).toHaveText('من شعر المتنبي')
@@ -245,7 +245,7 @@ test('a free book can be deleted, and put back with its place and highlights', a
 
   // the free books can always be put back, as they were left
   await restore.click()
-  await expect(left).toHaveCount(5)
+  await expect(left).toHaveCount(6)
   await expect(restore).toHaveCount(0)
   await expect(hero).toHaveText('من شعر المتنبي')
   await page.getByRole('tab', { name: 'التمييزات' }).click()
@@ -314,7 +314,7 @@ test('the circles and delete buttons line up in a row, and a finger can hit each
         }
       }),
     )
-    expect(cards).toHaveLength(5)
+    expect(cards).toHaveLength(6)
     for (const card of cards) {
       expect(card).toMatchObject({ ring: 0, button: true, link: true })
       // names of one line and of more, side by side

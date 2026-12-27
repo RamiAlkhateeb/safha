@@ -9,6 +9,16 @@ export interface Chapter {
   words: number
 }
 
+/** The free first chapters of a book that is sold: what is free, what the full book adds, and where to buy it */
+export interface Sample {
+  /** What can be read here, e.g. "أول فصلين" */
+  free: string
+  /** The chapters only the full book has */
+  rest: readonly string[]
+  /** The address of its page in the shop */
+  shop: string
+}
+
 /** What the library needs to show a book without opening it */
 export interface BookMeta {
   id: string
@@ -25,6 +35,8 @@ export interface BookMeta {
   blurb?: string
   /** True for the seed books that hold selections only, until their full verified text is added */
   excerpt?: boolean
+  /** Set on a book whose first chapters are free here and the rest is sold */
+  sample?: Sample
   added?: number
   /** When an added book was deleted; it can be put back for a while (deleted.ts), then it is erased */
   deleted?: number
