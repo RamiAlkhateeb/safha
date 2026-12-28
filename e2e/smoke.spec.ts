@@ -325,7 +325,17 @@ test('deleting an added book asks first, and keeps it unless confirmed', async (
   await expect(card).toHaveCount(0)
 })
 
-test('the circles and delete buttons line up in a row, and a finger can hit each button without opening the book', async ({ page }) => {
+test('the circles keep to their corner, and a finger can hit each delete button without opening the book', async ({ page }) => {
+  // an English book has its spine on the other side, and its circle with it
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أضف كتابًا' }).click()
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'cristo.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('---\nauthor: Alexandre Dumas\nlang: en\n---\n# The Count of Monte Cristo\n\n## Marseilles\n\nThe look-out signalled the three-master.\n'),
+  })
+  await expect(chap(page)).toBeVisible()
+
   for (const width of [320, 390, 1366]) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('./')
@@ -337,21 +347,28 @@ test('the circles and delete buttons line up in a row, and a finger can hit each
         const box = (selector: string) => card.querySelector(selector)!.getBoundingClientRect()
         const [cover, title, ring, bin] = [box('.cover'), box('.book-link b'), box('.ring'), box('.remove')]
         const hits = (x: number, y: number, selector: string) => document.elementFromPoint(x, y)?.closest(selector)?.parentElement === card
-        const [x, y] = [(bin.left + bin.right) / 2, (bin.top + bin.bottom) / 2 + 1.25]
+        // the middle of what a finger can hit: a little out from the icon, away from the name
+        const [x, y] = [(bin.left + bin.right) / 2 - 2, (bin.top + bin.bottom) / 2 + 1.25]
+        const ltr = (card.querySelector('.cover') as HTMLElement).dir === 'ltr'
+        const words = box('.cover-title')
+        const [cx, cy] = [(ring.left + ring.right) / 2, (ring.top + ring.bottom) / 2]
+        const gap = Math.hypot(Math.max(0, words.left - cx, cx - words.right), Math.max(0, words.top - cy, cy - words.bottom)) - ring.width / 2
         return {
           row: Math.round(cover.top + scrollY),
           top: Math.round(bin.top + scrollY),
-          ring: Math.round(ring.top - bin.top),
+          // on the cover's top corner away from the spine, and off the title
+          corner: [Math.round(ltr ? ring.right - cover.right : cover.left - ring.left), Math.round(cover.top - ring.top)],
+          clear: gap >= 0,
           // 44px across and down, from the middle
           button: [[0, 0], [-21, 0], [21, 0], [0, -21], [0, 21]].every(([dx, dy]) => hits(x + dx, y + dy, '.remove')),
-          // the name, up to its edge beside the circle, and the cover open the book
+          // the name, up to its edge beside the button, and the cover open the book
           link: hits(title.left + 1, title.top + 4, '.book-link') && hits(x, cover.bottom - 1, '.book-link'),
         }
       }),
     )
-    expect(cards).toHaveLength(6)
+    expect(cards).toHaveLength(7)
     for (const card of cards) {
-      expect(card).toMatchObject({ ring: 0, button: true, link: true })
+      expect(card).toMatchObject({ corner: [8, 8], clear: true, button: true, link: true })
       // names of one line and of more, side by side
       expect(card.top).toBe(cards.find((c) => c.row === card.row)!.top)
     }

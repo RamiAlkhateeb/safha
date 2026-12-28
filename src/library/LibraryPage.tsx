@@ -13,7 +13,7 @@ import { coverColors } from '../domain/cover'
 import { duration, percent } from '../domain/format'
 import { isFinished } from '../domain/reading'
 import { dirOf } from '../domain/text'
-import type { BookMeta, Position } from '../domain/types'
+import type { BookMeta, Dir, Position } from '../domain/types'
 import { dropFromCache } from '../state/books'
 import { deleteUpload, restoreUpload, retryUploads, useUploads } from '../state/library'
 import { useStore } from '../state/persisted'
@@ -248,8 +248,8 @@ function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
     <div className="book">
       <Link className="book-link" to={`/read/${book.id}`} aria-label={`${book.title}، ${book.author}، ${state}`}>
         <Cover book={book} />
+        <Ring pct={pos?.pct ?? 0} label={state} dir={dirOf(book.lang)} />
         <b dir="auto">{book.title}</b>
-        <Ring pct={pos?.pct ?? 0} label={state} />
       </Link>
       <button type="button" className="remove" onClick={ask} aria-label={`حذف «${book.title}»`} title="حذف الكتاب">
         <Icon name="trash" size={18} />
@@ -259,11 +259,14 @@ function BookCard({ book, pos }: { book: BookMeta; pos?: Position }) {
   )
 }
 
-/** How much of a book is read, as a small circle: empty when new, a tick when finished. Its words are in the link's name */
-function Ring({ pct, label }: { pct: number; label: string }) {
+/**
+ * How much of a book is read, as a small circle on the corner of its cover: empty when new, a tick when finished. Its
+ * words are in the link's name. The book's direction puts it on the corner away from the spine
+ */
+function Ring({ pct, label, dir }: { pct: number; label: string; dir: Dir }) {
   const done = isFinished(pct)
   return (
-    <span className={`ring${done ? ' done' : ''}`} title={label}>
+    <span className={`ring${done ? ' done' : ''}`} title={label} dir={dir}>
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
         <circle cx="9" cy="9" r="7.5" />
         {done ? (
