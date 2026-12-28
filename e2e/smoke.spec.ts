@@ -211,11 +211,22 @@ test('a free book can be deleted, and put back with its place and highlights', a
   const hero = page.locator('.hero h1')
   const remove = page.getByRole('button', { name: 'حذف «من شعر المتنبي»' })
   const restore = page.getByRole('button', { name: 'أعد الكتب المجانية المحذوفة' })
+  const dialog = page.getByRole('dialog')
+  const confirm = dialog.getByRole('button', { name: 'احذف الكتاب' })
   await expect(hero).toHaveText('من شعر المتنبي')
   await expect(restore).toHaveCount(0)
 
+  // it asks first, and says that this one can always be put back; without a yes the book stays
+  await remove.click()
+  await expect(page.getByRole('dialog', { name: 'حذف «من شعر المتنبي»؟' })).toContainText('إعادته متى شئت')
+  await dialog.getByRole('button', { name: 'إلغاء' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(remove).toBeFocused()
+  await expect(card).toBeVisible()
+
   // Undo puts it back on its shelf and on the band
   await remove.click()
+  await confirm.click()
   await expect(card).toHaveCount(0)
   await expect(hero).toHaveText('أساسيات الاستثمار')
   await page.getByRole('button', { name: 'تراجع' }).click()
@@ -225,6 +236,8 @@ test('a free book can be deleted, and put back with its place and highlights', a
 
   // deleted for good, it stays away after a reload, and its highlights leave the list with it
   await remove.click()
+  await confirm.click()
+  await expect(card).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('link', { name: /^كليلة ودمنة/ })).toBeVisible()
   await expect(card).toHaveCount(0)
@@ -236,6 +249,7 @@ test('a free book can be deleted, and put back with its place and highlights', a
   const left = page.getByRole('button', { name: /^حذف / })
   for (let n = await left.count(); n > 0; n--) {
     await left.first().click()
+    await confirm.click()
     await expect(left).toHaveCount(n - 1)
   }
   await page.reload()
@@ -250,6 +264,27 @@ test('a free book can be deleted, and put back with its place and highlights', a
   await expect(hero).toHaveText('من شعر المتنبي')
   await page.getByRole('tab', { name: 'التمييزات' }).click()
   await expect(page.locator('.hl-card')).toHaveCount(1)
+})
+
+test('a double tap on the bin is not an answer to the question it opens', async ({ page }) => {
+  await page.goto('./')
+  const bin = page.getByRole('button', { name: 'حذف «كليلة ودمنة»' })
+  const confirm = page.getByRole('dialog').getByRole('button', { name: 'احذف الكتاب' })
+  await bin.click()
+  const { y, height } = (await confirm.boundingBox())!
+  await page.keyboard.press('Escape')
+  await expect(confirm).toHaveCount(0)
+
+  // the bin is brought to where the button that deletes comes up
+  await bin.evaluate((el, at) => scrollBy(0, el.getBoundingClientRect().top - at), y + height / 4)
+  const box = (await bin.boundingBox())!
+  expect(box.y).toBeGreaterThan(y)
+  expect(box.y + box.height).toBeLessThan(y + height)
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(confirm).toBeEnabled()
+  await expect(bin).toHaveCount(1)
+  await confirm.click()
+  await expect(bin).toHaveCount(0)
 })
 
 test('deleting an added book asks first, and keeps it unless confirmed', async ({ page }) => {

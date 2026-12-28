@@ -3,13 +3,10 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { Cover } from '../components/Cover'
 import { Sheet } from '../components/Sheet'
-import { KEEP_DAYS, days, daysLeft } from '../domain/deleted'
+import { KEEP_DAYS, TOO_SOON, days, daysLeft } from '../domain/deleted'
 import type { BookMeta } from '../domain/types'
 import { eraseUpload, restoreUpload } from '../state/library'
 import { clearToast, toast } from '../state/toast'
-
-/** The confirming button comes up under the finger: a tap this soon (ms) is the end of a double tap, not an answer */
-const TOO_SOON = 500
 
 export function RecentlyDeletedSheet({ books, onClose }: { books: BookMeta[]; onClose: () => void }) {
   /** The book whose erasing waits for a second tap: it can't be undone */
