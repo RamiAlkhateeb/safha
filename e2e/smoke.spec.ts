@@ -211,11 +211,22 @@ test('a free book can be deleted, and put back with its place and highlights', a
   const hero = page.locator('.hero h1')
   const remove = page.getByRole('button', { name: 'حذف «من شعر المتنبي»' })
   const restore = page.getByRole('button', { name: 'أعد الكتب المجانية المحذوفة' })
+  const dialog = page.getByRole('dialog')
+  const confirm = dialog.getByRole('button', { name: 'احذف الكتاب' })
   await expect(hero).toHaveText('من شعر المتنبي')
   await expect(restore).toHaveCount(0)
 
+  // it asks first, and says that this one can always be put back; without a yes the book stays
+  await remove.click()
+  await expect(page.getByRole('dialog', { name: 'حذف «من شعر المتنبي»؟' })).toContainText('إعادته متى شئت')
+  await dialog.getByRole('button', { name: 'إلغاء' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(remove).toBeFocused()
+  await expect(card).toBeVisible()
+
   // Undo puts it back on its shelf and on the band
   await remove.click()
+  await confirm.click()
   await expect(card).toHaveCount(0)
   await expect(hero).toHaveText('أساسيات الاستثمار')
   await page.getByRole('button', { name: 'تراجع' }).click()
@@ -225,6 +236,8 @@ test('a free book can be deleted, and put back with its place and highlights', a
 
   // deleted for good, it stays away after a reload, and its highlights leave the list with it
   await remove.click()
+  await confirm.click()
+  await expect(card).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('link', { name: /^كليلة ودمنة/ })).toBeVisible()
   await expect(card).toHaveCount(0)
@@ -236,6 +249,7 @@ test('a free book can be deleted, and put back with its place and highlights', a
   const left = page.getByRole('button', { name: /^حذف / })
   for (let n = await left.count(); n > 0; n--) {
     await left.first().click()
+    await confirm.click()
     await expect(left).toHaveCount(n - 1)
   }
   await page.reload()
@@ -250,6 +264,27 @@ test('a free book can be deleted, and put back with its place and highlights', a
   await expect(hero).toHaveText('من شعر المتنبي')
   await page.getByRole('tab', { name: 'التمييزات' }).click()
   await expect(page.locator('.hl-card')).toHaveCount(1)
+})
+
+test('a double tap on the bin is not an answer to the question it opens', async ({ page }) => {
+  await page.goto('./')
+  const bin = page.getByRole('button', { name: 'حذف «كليلة ودمنة»' })
+  const confirm = page.getByRole('dialog').getByRole('button', { name: 'احذف الكتاب' })
+  await bin.click()
+  const { y, height } = (await confirm.boundingBox())!
+  await page.keyboard.press('Escape')
+  await expect(confirm).toHaveCount(0)
+
+  // the bin is brought to where the button that deletes comes up
+  await bin.evaluate((el, at) => scrollBy(0, el.getBoundingClientRect().top - at), y + height / 4)
+  const box = (await bin.boundingBox())!
+  expect(box.y).toBeGreaterThan(y)
+  expect(box.y + box.height).toBeLessThan(y + height)
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(confirm).toBeEnabled()
+  await expect(bin).toHaveCount(1)
+  await confirm.click()
+  await expect(bin).toHaveCount(0)
 })
 
 test('deleting an added book asks first, and keeps it unless confirmed', async ({ page }) => {
@@ -290,7 +325,17 @@ test('deleting an added book asks first, and keeps it unless confirmed', async (
   await expect(card).toHaveCount(0)
 })
 
-test('the circles and delete buttons line up in a row, and a finger can hit each button without opening the book', async ({ page }) => {
+test('the circles keep to their corner, and a finger can hit each delete button without opening the book', async ({ page }) => {
+  // an English book has its spine on the other side, and its circle with it
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أضف كتابًا' }).click()
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'cristo.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('---\nauthor: Alexandre Dumas\nlang: en\n---\n# The Count of Monte Cristo\n\n## Marseilles\n\nThe look-out signalled the three-master.\n'),
+  })
+  await expect(chap(page)).toBeVisible()
+
   for (const width of [320, 390, 1366]) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('./')
@@ -302,21 +347,28 @@ test('the circles and delete buttons line up in a row, and a finger can hit each
         const box = (selector: string) => card.querySelector(selector)!.getBoundingClientRect()
         const [cover, title, ring, bin] = [box('.cover'), box('.book-link b'), box('.ring'), box('.remove')]
         const hits = (x: number, y: number, selector: string) => document.elementFromPoint(x, y)?.closest(selector)?.parentElement === card
-        const [x, y] = [(bin.left + bin.right) / 2, (bin.top + bin.bottom) / 2 + 1.25]
+        // the middle of what a finger can hit: a little out from the icon, away from the name
+        const [x, y] = [(bin.left + bin.right) / 2 - 2, (bin.top + bin.bottom) / 2 + 1.25]
+        const ltr = (card.querySelector('.cover') as HTMLElement).dir === 'ltr'
+        const words = box('.cover-title')
+        const [cx, cy] = [(ring.left + ring.right) / 2, (ring.top + ring.bottom) / 2]
+        const gap = Math.hypot(Math.max(0, words.left - cx, cx - words.right), Math.max(0, words.top - cy, cy - words.bottom)) - ring.width / 2
         return {
           row: Math.round(cover.top + scrollY),
           top: Math.round(bin.top + scrollY),
-          ring: Math.round(ring.top - bin.top),
+          // on the cover's top corner away from the spine, and off the title
+          corner: [Math.round(ltr ? ring.right - cover.right : cover.left - ring.left), Math.round(cover.top - ring.top)],
+          clear: gap >= 0,
           // 44px across and down, from the middle
           button: [[0, 0], [-21, 0], [21, 0], [0, -21], [0, 21]].every(([dx, dy]) => hits(x + dx, y + dy, '.remove')),
-          // the name, up to its edge beside the circle, and the cover open the book
+          // the name, up to its edge beside the button, and the cover open the book
           link: hits(title.left + 1, title.top + 4, '.book-link') && hits(x, cover.bottom - 1, '.book-link'),
         }
       }),
     )
-    expect(cards).toHaveLength(6)
+    expect(cards).toHaveLength(7)
     for (const card of cards) {
-      expect(card).toMatchObject({ ring: 0, button: true, link: true })
+      expect(card).toMatchObject({ corner: [8, 8], clear: true, button: true, link: true })
       // names of one line and of more, side by side
       expect(card.top).toBe(cards.find((c) => c.row === card.row)!.top)
     }

@@ -270,11 +270,11 @@ svg {
     gap: 28px 22px;
   }
 }
-/* The cover, and under it one row: the name, how much is read, and the delete button. The link takes the whole card and
-   shares its columns, so the button can sit in the same row without being inside the link. */
+/* The cover, with how much is read on its corner, and under it one row: the name and the delete button. The link takes
+   the whole card and shares its columns, so the button can sit in the same row without being inside the link. */
 .book {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto auto;
   align-content: start;
   align-items: start;
@@ -289,7 +289,7 @@ svg {
   text-decoration: none;
 }
 .book .cover {
-  grid-column: 1 / -1;
+  grid-area: 1 / 1 / 2 / -1;
 }
 .book b {
   font-size: 15px;
@@ -301,15 +301,20 @@ svg {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* as high as a line of the name, so both stay on its first line */
-.ring,
-.remove {
-  block-size: 25.5px;
+/* A disc of the page's colour, so the circle shows on any cover. It hangs over the corner away from the spine (its own
+   direction is the book's), just far enough to keep off the title */
+.ring {
+  grid-area: 1 / 1 / 2 / -1;
+  justify-self: self-end;
+  position: relative;
+  inline-size: 24px;
+  block-size: 24px;
+  margin-block-start: -8px;
+  margin-inline-end: -8px;
+  border-radius: 50%;
+  background: var(--bg);
   display: grid;
   place-items: center;
-}
-.ring {
-  margin-inline-start: 6px;
 }
 .ring circle {
   stroke: color-mix(in srgb, var(--muted) 32%, transparent);
@@ -330,11 +335,15 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* as high as a line of the name, so it stays on its first line */
 .remove {
-  grid-area: 2 / 3;
+  grid-area: 2 / 2;
   position: relative;
   inline-size: 20px;
-  margin-inline-start: 4px;
+  block-size: 25.5px;
+  display: grid;
+  place-items: center;
+  margin-inline-start: 10px;
   color: var(--muted);
   border-radius: 4px;
 }
@@ -344,12 +353,12 @@ svg {
   }
 }
 /* A finger needs 44px, more than the icon takes: the room is borrowed from the gaps around it (up to the cover, down and
-   to the next book) and from the circle, never from the name, which opens the book */
+   to the next book), never from the name, which opens the book */
 .remove::before {
   content: '';
   position: absolute;
   inset-block: -8px -10.5px;
-  inset-inline: -12px;
+  inset-inline: -10px -14px;
 }
 .link-btn {
   min-block-size: 44px;

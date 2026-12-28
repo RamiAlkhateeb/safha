@@ -1,6 +1,6 @@
 // A sample: the first chapters of a book that is sold, from the library to the shop.
 import { expect, test, type Page } from '@playwright/test'
-import { flow } from './reader'
+import { flow, settled } from './reader'
 
 const SHOP = 'https://payhip.com/ramialkhateeb'
 const buy = (page: Page) => page.getByRole('link', { name: 'اشترِ الكتاب الكامل' })
@@ -9,6 +9,7 @@ const buy = (page: Page) => page.getByRole('link', { name: 'اشترِ الكت�
 async function lastPage(page: Page) {
   await page.goto('./read/investing?ch=2&off=0')
   await expect(flow(page).locator('.chap')).toContainText('الفصل الثاني')
+  await settled(page)
   const slider = page.locator('.chrome-bot input')
   const pages = Number(await slider.getAttribute('max'))
   for (let i = 1; i < pages - 1; i++) await page.keyboard.press('ArrowLeft')
