@@ -1,6 +1,7 @@
 // What the reader keeps between visits: settings, where each book stopped, highlights and bookmarks.
 import { parseLibraries, type Library } from '../domain/libraries'
 import { DEFAULT_SETTINGS, parseSettings } from '../domain/reading'
+import { RATES } from '../domain/speech'
 import type { Bookmark, Highlight, Position, Settings } from '../domain/types'
 import { createPersistedStore } from './persisted'
 
@@ -25,12 +26,15 @@ export interface Prefs {
   installHint: boolean
   /** Free books deleted from the library, by id (see hideSeed) */
   hidden: string[]
+  /** How fast books are read aloud (RATES) */
+  rate: number
 }
-const DEFAULT_PREFS: Prefs = { last: null, status: 1, tip: false, installHint: false, hidden: [] }
+const DEFAULT_PREFS: Prefs = { last: null, status: 1, tip: false, installHint: false, hidden: [], rate: 1 }
 export const prefsStore = createPersistedStore<Prefs>('safha:prefs:v1', DEFAULT_PREFS, (raw) => ({
   ...DEFAULT_PREFS,
   ...record<never>(raw),
   hidden: list<string>(record<unknown>(raw).hidden),
+  rate: RATES.find((r) => r === record<unknown>(raw).rate) ?? 1,
 }))
 
 export const newId = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)

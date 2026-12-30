@@ -769,6 +769,135 @@ mark.p {
   gap: 0 24px;
 }
 
+/* ---------- a quote as a picture ---------- */
+.quote-pic {
+  display: flex;
+  justify-content: center;
+  block-size: min(46dvh, 460px);
+}
+.quote-pic img {
+  max-inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+.quote-looks,
+.goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 14px;
+}
+.quote-looks button,
+.goals button {
+  flex: 1 1 0;
+  min-block-size: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  font-size: 14px;
+}
+.quote-looks button[aria-pressed='true'],
+.goals button[aria-pressed='true'] {
+  border: 2px solid currentColor;
+  font-weight: 700;
+}
+a.btn {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+.hl-card .hl-note {
+  font: 15px/1.7 var(--ui);
+  white-space: pre-line;
+}
+.hl-src span {
+  flex: 1;
+}
+
+/* ---------- the reading goal ---------- */
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  inline-size: 100%;
+  max-inline-size: 480px;
+  margin-block-start: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: start;
+}
+.goal b,
+.goal small {
+  display: block;
+}
+.goal b {
+  font-size: 15px;
+}
+.goal small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.goal-ring {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+.goal-ring > * {
+  grid-area: 1 / 1;
+}
+.goal-ring circle {
+  stroke: color-mix(in srgb, var(--muted) 28%, transparent);
+  stroke-width: 4;
+}
+.goal-ring .read {
+  stroke: var(--accent);
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+.week {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 4px;
+  padding: 0;
+}
+.week li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.week i {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.week .some i {
+  border-color: var(--accent);
+}
+.week .on i {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.goals button {
+  flex: 1 1 22%;
+}
+/* for screen readers only */
+.sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---------- libraries ---------- */
 .libs {
   display: grid;

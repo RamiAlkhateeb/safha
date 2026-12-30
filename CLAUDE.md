@@ -22,6 +22,8 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. No account
 - A file added again opens the book it made before (`sameUpload`: same title, author and text), and brings it back if it was deleted.
 - Failing is not being empty: when added books can't be read the library says so (`useUploads().status`), and a screen that can't load shows the router's Arabic error screen (`Failed` in `src/app/App.tsx`). Don't turn a failed read into an empty list or a missing book.
 - Leaving a book goes back in the browser's history to the library, not to a new copy of it (`leave` in `ReaderPage`), so Back in the library never reopens the book.
+- **Reading aloud** (`src/reader/useSpeech.ts`) uses the browser's speech with voices of the device only (`pickVoice`), never one that sends the text to a server. What is said is cut into short pieces with chapter offsets (`src/domain/speech.ts`); the piece being said is marked with the CSS Custom Highlight API, so the chapter's HTML and its offsets don't change.
+- **Reading goal** (`src/domain/goal.ts`): time counts while a book is on screen and was touched in the last 3 minutes, or is read aloud. Days are the reader's local dates, and each keeps the goal it had, so changing the goal does not undo earlier days.
 - PDF, MOBI, AZW and KFX are refused with an Arabic explanation (`src/import/index.ts`).
 - **Installable and offline** (`vite-plugin-pwa` in `vite.config.ts`, registered by `src/state/pwa.ts`). The service worker precaches every built file, so anything the app needs must go through the build (imported, or in `public/`). A new version waits for the library's "حدّث" or the next launch, never skips waiting on its own: an open page would ask for files the new version no longer has. Nothing about updates or installing is shown in the reader. No service worker in dev.
 - **Every free book has a page of its own** in the build, `read/<id>.html` (`bookPages` in `vite.config.ts`): the app's page with the book's title, line and picture, so its address (`/safha/read/<id>`) can be shared or put in a profile. The service worker leaves these out.
@@ -33,7 +35,7 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. No account
 | `src/import/` | file → book: Markdown (`marked`, verse fences), EPUB (`JSZip`), sanitising | `domain` |
 | `src/books/` | the free books: `seeds.ts` (the list, data only, as `vite.config.ts` reads it too), `catalog.ts` (loads a text), `libraries.ts` (the ready-made libraries), one `.md` each | `domain` |
 | `src/state/` | persisted stores (`createPersistedStore`, localStorage keys `safha:*:v1`), the IndexedDB library of added books, the book loader, toasts, the service worker and install prompt (`pwa.ts`) | `domain`, `import`, `books` |
-| `src/components/` | shared UI: `Sheet` (modal dialog; Tab stays inside it), `Cover`, `BuyLink`, `Icon`, `Logo`, `Toaster` | `domain`, `state` |
+| `src/components/` | shared UI: `Sheet` (modal dialog; Tab stays inside it), `QuoteSheet` (a quote drawn as a picture, `quoteImage.ts`), `Cover`, `BuyLink`, `Icon`, `Logo`, `Toaster` | `domain`, `state` |
 | `src/library/` | the library screen (its tab is `?view=`), the page of one library (`/libraries/:id`), and their sheets | everything above |
 | `src/reader/` | the reader: `engine.ts` (`Paginator`, columns, offsets, marks), `ReaderPage`, its sheets | everything above |
 | `src/app/` | router | anything |
@@ -41,7 +43,7 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. No account
 `library/` and `reader/` don't import each other.
 
 ## Storage
-- localStorage, only through `createPersistedStore` (`src/state/persisted.ts`): it re-reads before each update and syncs across tabs. Keys: `safha:settings:v1`, `safha:positions:v1`, `safha:highlights:v1`, `safha:bookmarks:v1`, `safha:libraries:v1`, `safha:prefs:v1`. Bump the version if a shape changes incompatibly.
+- localStorage, only through `createPersistedStore` (`src/state/persisted.ts`): it re-reads before each update and syncs across tabs. Keys: `safha:settings:v1`, `safha:positions:v1`, `safha:highlights:v1`, `safha:bookmarks:v1`, `safha:libraries:v1`, `safha:reading:v1` (goal and time read), `safha:prefs:v1`. Bump the version if a shape changes incompatibly.
 - Added books: IndexedDB database `safha`, stores `meta` and `content` (`src/state/library.ts`).
 - The service worker's Cache Storage (Workbox's precache, and `safha-fonts` for font letters not precached) holds only the app's own files; added books and reading data stay in IndexedDB and localStorage.
 

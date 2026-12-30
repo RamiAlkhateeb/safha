@@ -155,6 +155,14 @@ export class Paginator {
     return null
   }
 
+  /** Brings an offset on screen, if it is not there (reading aloud) */
+  show(off: number) {
+    if (this.isOnScreen(off)) return
+    if (this.mode === 'pages') return this.go(this.pageOfOffset(off))
+    const rect = this.rectAt(off)
+    if (rect) this.stage.scrollTop += rect.top - this.stage.getBoundingClientRect().top - 40
+  }
+
   /** Follows a finger during a swipe */
   drag(dx: number) {
     this.flow.classList.remove('anim')
@@ -218,6 +226,31 @@ export class Paginator {
   textFrom(off: number, length: number): string {
     const from = Math.max(off, this.head)
     return (this.flow.textContent ?? '').slice(from, from + length)
+  }
+
+  /** The chapter's text to read aloud, up to the end note, and where each paragraph, line of verse or cell starts in it */
+  spoken(): { text: string; breaks: number[]; end: number } {
+    const w = document.createTreeWalker(this.flow, NodeFilter.SHOW_TEXT)
+    const breaks: number[] = []
+    let acc = 0
+    let block: Element | null = null
+    for (let n = w.nextNode() as Text | null; n; n = w.nextNode() as Text | null) {
+      const b = n.parentElement!.closest('p, li, h1, h2, h3, h4, h5, h6, td, th, pre, blockquote, figcaption, .chap, .sadr, .ajuz, div')
+      if (b !== block) breaks.push(acc)
+      block = b
+      acc += n.data.length
+    }
+    return { text: this.flow.textContent ?? '', breaks, end: this.total - this.tail }
+  }
+
+  range(s: number, e: number): Range | null {
+    const a = this.textPoint(s)
+    const b = this.textPoint(e - 1)
+    if (!a || !b) return null
+    const r = document.createRange()
+    r.setStart(a.node, a.o)
+    r.setEnd(b.node, Math.min(b.o + 1, b.node.data.length))
+    return r
   }
 
   /** The current selection inside the page, as offsets */

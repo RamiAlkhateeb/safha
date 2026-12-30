@@ -269,6 +269,31 @@
 .flow mark {
   color: var(--on-hl);
 }
+/* a highlight with a note */
+.flow mark.noted {
+  text-decoration: underline dotted 2px;
+  text-underline-offset: 0.35em;
+}
+.note-field {
+  display: block;
+  margin-block: 8px 12px;
+}
+.note-field textarea {
+  display: block;
+  inline-size: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--dim);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: 16px/1.7 var(--ui);
+  resize: vertical;
+}
+.toc-note {
+  display: block;
+  font: 14px/1.6 var(--ui);
+  color: var(--dim);
+}
 .endnote {
   break-before: column;
   text-align: center;
@@ -453,6 +478,51 @@
 .dot[aria-pressed='true'] {
   outline: 2px solid var(--tx);
   outline-offset: 2px;
+}
+.sel-btn {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+@media (max-width: 360px) {
+  .selbar {
+    gap: 4px;
+  }
+  .selbar .dot {
+    inline-size: 30px;
+    block-size: 30px;
+  }
+  .sel-btn {
+    inline-size: 36px;
+  }
+}
+/* reading aloud: its buttons take the place of the status line, so they never cover the words being said */
+.speakbar {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 44px;
+  background: var(--pg);
+  color: var(--tx);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  z-index: 2;
+}
+.speakbar .text-btn {
+  min-inline-size: 60px;
+  justify-content: center;
+}
+.listen {
+  color: var(--tx);
+  flex: none;
+}
+::highlight(spoken) {
+  background-color: color-mix(in srgb, var(--tx) 18%, transparent);
 }
 .text-btn {
   display: flex;

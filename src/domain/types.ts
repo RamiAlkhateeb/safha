@@ -72,6 +72,8 @@ export interface Highlight {
   e: number
   text: string
   c: HighlightColor
+  /** What the reader wrote about it */
+  note?: string
   at: number
 }
 

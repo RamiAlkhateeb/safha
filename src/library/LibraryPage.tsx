@@ -9,6 +9,7 @@ import { BuyLink } from '../components/BuyLink'
 import { Cover } from '../components/Cover'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
+import { QuoteSheet } from '../components/QuoteSheet'
 import { coverColors } from '../domain/cover'
 import { duration, percent } from '../domain/format'
 import { isFinished } from '../domain/reading'
@@ -21,6 +22,7 @@ import { offerUpdate, useUpdateReady } from '../state/pwa'
 import { bookmarksStore, hideSeed, highlightsStore, positionsStore, prefsStore, showSeeds } from '../state/reading'
 import { clearToast, toast, toastUndo } from '../state/toast'
 import { DeleteSheet } from './DeleteSheet'
+import { Goal } from './Goal'
 import { ImportSheet } from './ImportSheet'
 import { InstallHint } from './InstallHint'
 import { Libraries } from './Libraries'
@@ -116,6 +118,8 @@ export default function LibraryPage() {
 
       <main className="wrap" hidden={!ready}>
         <InstallHint kept={kept} />
+        {/* once something was read: a first visit is for the books */}
+        {kept && <Goal />}
         <div className="tabs" role="tablist" aria-label="عرض المكتبة">
           {(Object.keys(TABS) as Tab[]).map((t) => (
             <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => setTab(t)}>
@@ -293,6 +297,7 @@ function Ring({ pct, label, dir }: { pct: number; label: string; dir: Dir }) {
 function Highlights({ books }: { books: BookMeta[] }) {
   const highlights = useStore(highlightsStore)
   const navigate = useNavigate()
+  const [quote, setQuote] = useState<{ text: string; book: BookMeta } | null>(null)
   const shown = highlights.filter((h) => books.some((b) => b.id === h.book)).sort((a, b) => b.at - a.at)
   if (!shown.length) return <p className="empty">لا تمييزات بعد. حدّد نصًّا أثناء القراءة، ثم اختر لونًا.</p>
   return (
@@ -304,10 +309,24 @@ function Highlights({ books }: { books: BookMeta[] }) {
             <p dir={dirOf(book.lang)} lang={book.lang}>
               <mark className={h.c}>{h.text}</mark>
             </p>
+            {h.note && (
+              <p className="hl-note" dir="auto">
+                {h.note}
+              </p>
+            )}
             <div className="hl-src">
               <span dir="auto">
                 {book.title} · {h.chTitle}
               </span>
+              <button
+                type="button"
+                onClick={() => {
+                  clearToast()
+                  setQuote({ text: h.text, book })
+                }}
+              >
+                شارك صورة
+              </button>
               <button type="button" onClick={() => navigate(`/read/${book.id}?ch=${h.ch}&off=${h.s}`)}>
                 افتح
               </button>
@@ -315,6 +334,7 @@ function Highlights({ books }: { books: BookMeta[] }) {
           </article>
         )
       })}
+      {quote && <QuoteSheet {...quote} onClose={() => setQuote(null)} />}
     </div>
   )
 }

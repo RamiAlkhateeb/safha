@@ -12,6 +12,15 @@ const PATHS = {
   prevChapter: 'M6 6l6 6-6 6M16 6v12',
   nextChapter: 'M18 6l-6 6 6 6M8 6v12',
   book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM12 7v6M9 10h6',
+  read: 'M12 7c-2-2-5-2-8-2v13c3 0 6 0 8 2 2-2 5-2 8-2V5c-3 0-6 0-8 2zM12 7v13',
+  note: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  picture: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01',
+  listen: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z',
+  play: 'M8 5l11 7-11 7z',
+  pause: 'M8 5v14M16 5v14',
+  // the sentence before (to the right) and after (to the left)
+  before: 'M6 6l6 6-6 6M12 6l6 6-6 6',
+  after: 'M18 6l-6 6 6 6M12 6l-6 6 6 6',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   copy: 'M9 9h10v12H9zM5 15H4V3h12v1',
   // opens something below it; turned over (CSS) once open

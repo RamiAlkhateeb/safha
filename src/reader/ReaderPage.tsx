@@ -5,11 +5,14 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Focu
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BUY } from '../components/BuyLink'
 import { Icon } from '../components/Icon'
+import { QuoteSheet } from '../components/QuoteSheet'
 import { duration, pageOf, percent } from '../domain/format'
 import { FACES, LINE_HEIGHTS, MARGINS, TEXT_SIZES, bookProgress, minutesLeft, paperFor } from '../domain/reading'
+import { RATES, rateName } from '../domain/speech'
 import { dirOf, firstWords } from '../domain/text'
 import type { Book, Highlight, HighlightColor, Sample } from '../domain/types'
 import { loadBook } from '../state/books'
+import { countReading } from '../state/goal'
 import { useStore } from '../state/persisted'
 import { bookmarksStore, highlightsStore, newId, positionsStore, prefsStore, settingsStore } from '../state/reading'
 import { clearToast, toast, toastUndo } from '../state/toast'
@@ -18,9 +21,10 @@ import { ContentsSheet, type ContentsTab } from './ContentsSheet'
 import { Paginator } from './engine'
 import { HighlightSheet } from './HighlightSheet'
 import { BookPages } from './pages'
+import { canSpeak, useSpeech } from './useSpeech'
 import { TextSheet } from './TextSheet'
 
-type OpenSheet = null | { kind: 'text' } | { kind: 'contents'; tab: ContentsTab } | { kind: 'highlight'; id: string }
+type OpenSheet = null | { kind: 'text' } | { kind: 'contents'; tab: ContentsTab } | { kind: 'highlight'; id: string; writing?: boolean } | { kind: 'quote'; text: string }
 
 const COLORS: { c: HighlightColor; label: string }[] = [
   { c: 'y', label: 'تمييز بالأصفر' },
@@ -29,7 +33,7 @@ const COLORS: { c: HighlightColor; label: string }[] = [
   { c: 'p', label: 'تمييز بالوردي' },
 ]
 
-const marksKey = (marks: Highlight[]) => marks.map((h) => `${h.id}:${h.c}:${h.s}:${h.e}`).join()
+const marksKey = (marks: Highlight[]) => marks.map((h) => `${h.id}:${h.c}:${h.s}:${h.e}:${h.note ? 1 : 0}`).join()
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
@@ -144,6 +148,21 @@ export default function ReaderPage() {
     return () => meta.remove()
   }, [paper, missing])
 
+  // ---- reading aloud, and the time read ----
+  const nextChapter = useCallback(() => {
+    if (!book || chRef.current >= book.chapters.length - 1) return false
+    pending.current = { off: 0 }
+    setCh(chRef.current + 1)
+    return true
+  }, [book])
+  const speech = useSpeech({ engine, lang: book?.lang ?? 'ar', chapter: useCallback(() => laidOut.current, []), nextChapter })
+  const { playing } = speech
+  useEffect(() => (book ? countReading(playing) : undefined), [book, playing])
+  const changeRate = () => {
+    prefsStore.update((p) => ({ ...p, rate: RATES[(RATES.findIndex((x) => x === p.rate) + 1) % RATES.length] }))
+    speech.again()
+  }
+
   // ---- what the engine reports after every layout and page turn ----
   const onChange = useRef(() => {})
   onChange.current = () => {
@@ -164,6 +183,7 @@ export default function ReaderPage() {
       },
     }))
     bookPages.current?.update()
+    speech.moved()
     setTick((t) => t + 1)
   }
 
@@ -198,7 +218,7 @@ export default function ReaderPage() {
       e.setContent(chapterHTML(book, chRef.current))
       laidOut.current = chRef.current
       const marks = highlightsStore.get().filter((h) => h.book === book.id && h.ch === chRef.current)
-      for (const h of marks) e.mark(h.s, h.e, `hl ${h.c}`, h.id)
+      for (const h of marks) e.mark(h.s, h.e, `hl ${h.c}${h.note ? ' noted' : ''}`, h.id)
       painted.current = marksKey(marks)
       e.flow.querySelectorAll('img').forEach((img) => img.complete || img.addEventListener('load', () => relayoutSoon.current(), { once: true }))
       setSelecting(false)
@@ -271,7 +291,7 @@ export default function ReaderPage() {
   const drag = useRef<{ x: number; y: number; dx: number; on: boolean; id: number } | null>(null)
   const swallowClick = useRef(false)
   const hadSelection = useRef(false)
-  const inBars = (t: EventTarget) => !!(t as Element).closest?.('.chrome-top, .chrome-bot, .selbar, .status button, .scrim, .endnote a')
+  const inBars = (t: EventTarget) => !!(t as Element).closest?.('.chrome-top, .chrome-bot, .selbar, .speakbar, .status button, .scrim, .endnote a')
 
   const onPointerDown = (e: PointerEvent) => {
     swallowClick.current = false
@@ -392,16 +412,27 @@ export default function ReaderPage() {
   }
 
   const currentSelection = () => engine.current?.selection() ?? lastSel.current
-  const addHighlight = (c: HighlightColor) => {
+  const addHighlight = (c: HighlightColor, write = false) => {
     const s = currentSelection()
     if (!s || !book) return
+    const id = newId('h')
     highlightsStore.update((list) => [
       ...list,
-      { id: newId('h'), book: book.id, ch, chTitle: book.chapters[ch].title, s: s.s, e: s.e, text: s.text, c, at: Date.now() },
+      { id, book: book.id, ch, chTitle: book.chapters[ch].title, s: s.s, e: s.e, text: s.text, c, at: Date.now() },
     ])
     getSelection()?.removeAllRanges()
     lastSel.current = null
-    toast('تمّ التمييز · تجده في «التمييزات»')
+    if (write) {
+      setSelecting(false)
+      setSheet({ kind: 'highlight', id, writing: true })
+    } else toast('تمّ التمييز · تجده في «التمييزات»')
+  }
+  const shareQuote = () => {
+    const s = currentSelection()
+    if (!s) return
+    getSelection()?.removeAllRanges()
+    setSelecting(false)
+    setSheet({ kind: 'quote', text: s.text })
   }
   const copy = async () => {
     const s = currentSelection()
@@ -522,6 +553,20 @@ export default function ReaderPage() {
           <span>
             {pageText} · {pct}
           </span>
+          {canSpeak && (
+            <button
+              type="button"
+              className="text-btn listen"
+              onClick={() => {
+                if (speech.state !== 'off') return speech.stop()
+                setChrome(false)
+                speech.start()
+              }}
+            >
+              <Icon name="listen" size={18} />
+              {speech.state === 'off' ? 'استمع' : 'أوقف الصوت'}
+            </button>
+          )}
         </div>
         <div className="row">
           <button type="button" className="icon-btn" onClick={() => goTo(ch - 1)} disabled={ch === 0} aria-label="الفصل السابق">
@@ -543,15 +588,40 @@ export default function ReaderPage() {
         </div>
       </div>
 
+      {speech.state !== 'off' && (
+        <div className="speakbar" role="toolbar" aria-label="القراءة بالصوت" inert={bars}>
+          <button type="button" className="text-btn" onClick={changeRate} aria-label={`السرعة ${rateName(prefs.rate)}`}>
+            {rateName(prefs.rate)}
+          </button>
+          <button type="button" className="icon-btn" onClick={() => speech.skip(-1)} aria-label="الجملة السابقة">
+            <Icon name="before" />
+          </button>
+          <button type="button" className="icon-btn" onClick={speech.toggle} aria-label={speech.state === 'playing' ? 'أوقف مؤقتًا' : 'تابع القراءة'}>
+            <Icon name={speech.state === 'playing' ? 'pause' : 'play'} />
+          </button>
+          <button type="button" className="icon-btn" onClick={() => speech.skip(1)} aria-label="الجملة التالية">
+            <Icon name="after" />
+          </button>
+          <button type="button" className="icon-btn" onClick={speech.stop} aria-label="إنهاء القراءة بالصوت">
+            <Icon name="close" />
+          </button>
+        </div>
+      )}
+
       {selecting && (
         <div className="selbar" role="toolbar" aria-label="النص المحدّد" onPointerDown={(ev) => ev.preventDefault()}>
           {COLORS.map(({ c, label }) => (
             <button key={c} type="button" className={`dot ${c}`} aria-label={label} onClick={() => addHighlight(c)} />
           ))}
           <span className="grow" />
-          <button type="button" className="text-btn" onClick={copy}>
-            <Icon name="copy" size={18} />
-            نسخ
+          <button type="button" className="sel-btn" onClick={() => addHighlight('y', true)} aria-label="اكتب ملاحظة" title="اكتب ملاحظة">
+            <Icon name="note" size={20} />
+          </button>
+          <button type="button" className="sel-btn" onClick={shareQuote} aria-label="شارك صورة" title="شارك صورة">
+            <Icon name="picture" size={20} />
+          </button>
+          <button type="button" className="sel-btn" onClick={copy} aria-label="نسخ" title="نسخ">
+            <Icon name="copy" size={20} />
           </button>
         </div>
       )}
@@ -572,8 +642,15 @@ export default function ReaderPage() {
         />
       )}
       {book && sheet?.kind === 'highlight' && (
-        <HighlightSheet id={sheet.id} dir={dir} onDone={() => setSheet(null)} />
+        <HighlightSheet
+          id={sheet.id}
+          dir={dir}
+          writing={sheet.writing}
+          onShare={(text) => setSheet({ kind: 'quote', text })}
+          onDone={() => setSheet(null)}
+        />
       )}
+      {book && sheet?.kind === 'quote' && <QuoteSheet text={sheet.text} book={book} onClose={() => setSheet(null)} />}
     </div>
   )
 }

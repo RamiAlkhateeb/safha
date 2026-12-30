@@ -247,7 +247,8 @@ test('a free book can be deleted, and put back with its place and highlights', a
   // with every book deleted the library still opens, without the band
   await page.getByRole('tab', { name: 'الكتب' }).click()
   const left = page.getByRole('button', { name: /^حذف / })
-  for (let n = await left.count(); n > 0; n--) {
+  await expect(left).toHaveCount(5)
+  for (let n = 5; n > 0; n--) {
     await left.first().click()
     await confirm.click()
     await expect(left).toHaveCount(n - 1)
