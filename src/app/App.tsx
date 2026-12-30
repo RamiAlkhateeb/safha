@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Link, RouterProvider } from 'react-router-dom'
 import { Toaster } from '../components/Toaster'
+import LibraryDetailPage from '../library/LibraryDetailPage'
 import LibraryPage from '../library/LibraryPage'
 
 // The reader (and the Markdown parser it pulls in for the free books) loads only when a book opens
@@ -42,6 +43,7 @@ const router = createBrowserRouter(
       errorElement: <Failed />,
       children: [
         { path: '/', element: <LibraryPage /> },
+        { path: '/libraries/:libraryId', element: <LibraryDetailPage /> },
         {
           path: '/read/:bookId',
           element: (
@@ -54,7 +56,8 @@ const router = createBrowserRouter(
       ],
     },
   ],
-  { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' },
+  // with its last slash, so the library's address keeps it: without it the page is outside the service worker's scope
+  { basename: import.meta.env.BASE_URL },
 )
 
 export function App() {

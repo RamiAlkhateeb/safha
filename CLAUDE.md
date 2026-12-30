@@ -18,6 +18,7 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. No account
 - **Samples**: a book that is sold has its first chapters here, free (`sample` in `src/books/seeds.ts`: what is free, the titles of the other chapters, the shop's address). They come first on the shelves and on a first visit's band; the page after the last free chapter, the contents list and the band link to the shop (`BuyLink`). This repository is public: **only the free chapters may ever be in it**, never the text of the others. The first is *أساسيات الاستثمار*, chapters 1 and 2.
 - The other free books are public-domain Arabic texts. The files in `src/books/` are development selections until checked against reliable editions; keep `excerpt: true` on them until then.
 - Any book can be deleted from the library: it asks first (`DeleteSheet`), and Undo follows. An added book is marked (`BookMeta.deleted`, `deleteUpload`) and listed under "المحذوفة مؤخرًا" with its place and marks kept; after 30 days, or when asked there, it is erased with them (`eraseUpload`, `forgetBook`). A free book is part of the app, so it is only hidden (`Prefs.hidden`, `hideSeed`), keeps its place and marks, and can be put back at any time. Nothing may assume there is always a book to show.
+- **Libraries** are named lists of book ids (`Library` in `src/domain/libraries.ts`): the ready-made ones in `src/books/libraries.ts` (free books only), the reader's own in `librariesStore`. They never hold or hide a book: deleting a library leaves its books, and "add to the home page" (`showSeeds`) only brings back a free book that was deleted from it. An added book is always on the home page. A deleted book keeps its place in a library until it is erased (`forgetBook`).
 - A file added again opens the book it made before (`sameUpload`: same title, author and text), and brings it back if it was deleted.
 - Failing is not being empty: when added books can't be read the library says so (`useUploads().status`), and a screen that can't load shows the router's Arabic error screen (`Failed` in `src/app/App.tsx`). Don't turn a failed read into an empty list or a missing book.
 - Leaving a book goes back in the browser's history to the library, not to a new copy of it (`leave` in `ReaderPage`), so Back in the library never reopens the book.
@@ -30,17 +31,17 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. No account
 | --- | --- | --- |
 | `src/domain/` | pure rules: types, formatting, reading settings and time left, cover colours. No React, no browser storage | `domain` |
 | `src/import/` | file → book: Markdown (`marked`, verse fences), EPUB (`JSZip`), sanitising | `domain` |
-| `src/books/` | the free books: `seeds.ts` (the list, data only, as `vite.config.ts` reads it too), `catalog.ts` (loads a text), one `.md` each | `domain` |
+| `src/books/` | the free books: `seeds.ts` (the list, data only, as `vite.config.ts` reads it too), `catalog.ts` (loads a text), `libraries.ts` (the ready-made libraries), one `.md` each | `domain` |
 | `src/state/` | persisted stores (`createPersistedStore`, localStorage keys `safha:*:v1`), the IndexedDB library of added books, the book loader, toasts, the service worker and install prompt (`pwa.ts`) | `domain`, `import`, `books` |
 | `src/components/` | shared UI: `Sheet` (modal dialog; Tab stays inside it), `Cover`, `BuyLink`, `Icon`, `Logo`, `Toaster` | `domain`, `state` |
-| `src/library/` | the library screen and the add-a-book sheet | everything above |
+| `src/library/` | the library screen (its tab is `?view=`), the page of one library (`/libraries/:id`), and their sheets | everything above |
 | `src/reader/` | the reader: `engine.ts` (`Paginator`, columns, offsets, marks), `ReaderPage`, its sheets | everything above |
 | `src/app/` | router | anything |
 
 `library/` and `reader/` don't import each other.
 
 ## Storage
-- localStorage, only through `createPersistedStore` (`src/state/persisted.ts`): it re-reads before each update and syncs across tabs. Keys: `safha:settings:v1`, `safha:positions:v1`, `safha:highlights:v1`, `safha:bookmarks:v1`, `safha:prefs:v1`. Bump the version if a shape changes incompatibly.
+- localStorage, only through `createPersistedStore` (`src/state/persisted.ts`): it re-reads before each update and syncs across tabs. Keys: `safha:settings:v1`, `safha:positions:v1`, `safha:highlights:v1`, `safha:bookmarks:v1`, `safha:libraries:v1`, `safha:prefs:v1`. Bump the version if a shape changes incompatibly.
 - Added books: IndexedDB database `safha`, stores `meta` and `content` (`src/state/library.ts`).
 - The service worker's Cache Storage (Workbox's precache, and `safha-fonts` for font letters not precached) holds only the app's own files; added books and reading data stay in IndexedDB and localStorage.
 

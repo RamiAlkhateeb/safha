@@ -769,6 +769,188 @@ mark.p {
   gap: 0 24px;
 }
 
+/* ---------- libraries ---------- */
+.libs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+.lib,
+.lib-add {
+  min-block-size: 104px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+}
+.lib {
+  background: var(--chip);
+  text-decoration: none;
+}
+.lib-add {
+  border: 1.5px dashed var(--muted);
+  color: var(--muted);
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+}
+/* up to three covers, each lying on the one after it; the room is the same for fewer */
+.lib-covers {
+  display: flex;
+  flex: none;
+  inline-size: 104px;
+}
+.lib-covers .cover {
+  inline-size: 52px;
+  flex: none;
+}
+.lib-covers .cover + .cover {
+  margin-inline-start: -26px;
+}
+.lib-covers .cover:nth-child(1) {
+  z-index: 2;
+}
+.lib-covers .cover:nth-child(2) {
+  z-index: 1;
+}
+.lib-covers {
+  isolation: isolate;
+}
+.lib b,
+.lib small,
+.lib-books b,
+.lib-books small,
+.pick b,
+.pick small {
+  display: block;
+}
+.lib b {
+  font: 700 18px/1.6 var(--bookish);
+}
+.lib small,
+.lib-books small,
+.pick small {
+  color: var(--muted);
+  font-size: 13px;
+}
+/* covers this small have room for the title only */
+:is(.lib-covers, .lib-books, .pick) .cover-author {
+  display: none;
+}
+.lib-top {
+  padding-inline: 6px;
+}
+.lib-name {
+  font: 700 28px/1.5 var(--bookish);
+  margin: 0;
+}
+.lib-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.lib-books {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.lib-books li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-block-start: 1px solid var(--line);
+}
+.lib-books a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-block: 12px;
+  text-decoration: none;
+}
+.lib-books .cover {
+  inline-size: 56px;
+  flex: none;
+}
+.lib-home {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.lib-home.on {
+  color: var(--muted);
+}
+.field {
+  display: block;
+  font-weight: 600;
+}
+.field input {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 48px;
+  margin-block-start: 6px;
+  padding-inline: 14px;
+  border: 1.5px solid var(--muted);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.pick {
+  border: 0;
+  margin: 18px 0 0;
+  padding: 0;
+}
+.pick legend {
+  padding: 0;
+  font-weight: 600;
+}
+.pick label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 8px;
+  cursor: pointer;
+}
+.pick input {
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.pick .cover {
+  inline-size: 38px;
+  flex: none;
+}
+/* the button stays in reach under a long list */
+.sheet-foot {
+  position: sticky;
+  inset-block-end: -20px;
+  z-index: 3;
+  margin-inline: -20px;
+  padding: 0 20px 20px;
+  margin-block-end: -20px;
+  background: var(--bg);
+}
+.btn.solid {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+@media (max-width: 360px) {
+  .tabs button {
+    padding-inline: 13px;
+  }
+}
+
 /* ---------- toast ---------- */
 .toast {
   position: fixed;

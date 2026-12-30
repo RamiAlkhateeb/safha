@@ -1,6 +1,7 @@
 // Line icons, drawn at 24×24 with the current text colour. Arrows that mean "back" or "next" point the Arabic way.
 const PATHS = {
   plus: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
   close: 'M6 6l12 12M18 6L6 18',
   // back to the library: in a right-to-left app it points right
   back: 'M9 5l7 7-7 7',

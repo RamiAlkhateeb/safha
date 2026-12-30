@@ -1,9 +1,9 @@
 // The library (/): the book you're reading on a band in its cover's colour, then your added books, the samples of books
-// that are sold and the free books, and a tab with every highlight. Any book can be deleted, after a question
-// (DeleteSheet): an added one goes to the deleted books (RecentlyDeletedSheet) until it is erased; a free one only leaves
-// the shelf and can be put back.
+// that are sold and the free books; a tab with the libraries (Libraries), and one with every highlight. Any book can be
+// deleted, after a question (DeleteSheet): an added one goes to the deleted books (RecentlyDeletedSheet) until it is
+// erased; a free one only leaves the shelf and can be put back.
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { SEEDS } from '../books/catalog'
 import { BuyLink } from '../components/BuyLink'
 import { Cover } from '../components/Cover'
@@ -23,7 +23,11 @@ import { clearToast, toast, toastUndo } from '../state/toast'
 import { DeleteSheet } from './DeleteSheet'
 import { ImportSheet } from './ImportSheet'
 import { InstallHint } from './InstallHint'
+import { Libraries } from './Libraries'
 import { RecentlyDeletedSheet } from './RecentlyDeletedSheet'
+
+const TABS = { books: 'الكتب', libraries: 'المكتبات', highlights: 'التمييزات' }
+type Tab = keyof typeof TABS
 
 export default function LibraryPage() {
   const { status, books: uploads, deleted } = useUploads()
@@ -31,7 +35,11 @@ export default function LibraryPage() {
   const prefs = useStore(prefsStore)
   const highlights = useStore(highlightsStore)
   const bookmarks = useStore(bookmarksStore)
-  const [tab, setTab] = useState<'books' | 'highlights'>('books')
+  // the tab is in the address, so coming back from a library or a book finds it open
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view')
+  const tab: Tab = view === 'libraries' || view === 'highlights' ? view : 'books'
+  const setTab = (t: Tab) => setParams(t === 'books' ? {} : { view: t }, { replace: true, preventScrollReset: true })
   const [importing, setImporting] = useState(false)
   const [showDeleted, setShowDeleted] = useState(false)
   const closeDeleted = useCallback(() => setShowDeleted(false), [])
@@ -109,12 +117,11 @@ export default function LibraryPage() {
       <main className="wrap" hidden={!ready}>
         <InstallHint kept={kept} />
         <div className="tabs" role="tablist" aria-label="عرض المكتبة">
-          <button role="tab" type="button" aria-selected={tab === 'books'} onClick={() => setTab('books')}>
-            الكتب
-          </button>
-          <button role="tab" type="button" aria-selected={tab === 'highlights'} onClick={() => setTab('highlights')}>
-            التمييزات
-          </button>
+          {(Object.keys(TABS) as Tab[]).map((t) => (
+            <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => setTab(t)}>
+              {TABS[t]}
+            </button>
+          ))}
         </div>
 
         {tab === 'books' ? (
@@ -142,12 +149,16 @@ export default function LibraryPage() {
                 ))}
               </div>
               {seeds.length < SEEDS.length && (
-                <button type="button" className="link-btn" onClick={showSeeds}>
+                <button type="button" className="link-btn" onClick={() => showSeeds()}>
                   أعد الكتب المجانية المحذوفة
                 </button>
               )}
             </section>
             {!mineFirst && mine}
+          </div>
+        ) : tab === 'libraries' ? (
+          <div role="tabpanel">
+            <Libraries books={[...uploads, ...SEEDS]} />
           </div>
         ) : (
           <div role="tabpanel">
