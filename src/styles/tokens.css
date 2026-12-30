@@ -7,14 +7,15 @@
   --muted: #67635b;
   --line: #e6e2da;
   --chip: #f3f1ec;
-  --accent: #0f5a52;
+  /* The logo's blue; in the dark, the light blue of its lines */
+  --accent: #1a4e8a;
   --on-accent: #ffffff;
   --error: #a8432b;
   --scrim: rgba(20, 18, 15, 0.45);
   /* Lifts a sheet off a page that is not dimmed behind it */
   --shadow: rgba(20, 18, 15, 0.16);
   /* The toast is ink on paper turned over: its button takes the other scheme's accent */
-  --toast-action: #73cbbd;
+  --toast-action: #8fbdf0;
 
   /* Highlight colours: the same on every paper, text on them stays dark */
   --hl-y: #f7e27a;
@@ -39,11 +40,11 @@
     --muted: #a7a298;
     --line: #2d2b28;
     --chip: #22211f;
-    --accent: #73cbbd;
-    --on-accent: #0b1f1c;
+    --accent: #8fbdf0;
+    --on-accent: #0b1c33;
     --error: #ff9b80;
     --scrim: rgba(0, 0, 0, 0.6);
     --shadow: rgba(0, 0, 0, 0.6);
-    --toast-action: #0f5a52;
+    --toast-action: #1a4e8a;
   }
 }
