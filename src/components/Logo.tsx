@@ -1,8 +1,6 @@
-// The mark: the word صفحة in Amiri on a teal rounded square (the same idea as Zubda's logo, a sibling app).
+import logo from './logo.webp'
+
+// The mark: a book, a spine and a shelf on blue. Cut from design/logo.jpg by scripts/icons.mjs, like the app's icons.
 export function Logo() {
-  return (
-    <span className="logo" aria-hidden="true">
-      صفحة
-    </span>
-  )
+  return <img className="logo" src={logo} alt="" width={38} height={38} />
 }

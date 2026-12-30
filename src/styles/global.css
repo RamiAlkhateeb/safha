@@ -75,13 +75,7 @@ svg {
 .logo {
   inline-size: 38px;
   block-size: 38px;
-  border-radius: 11px;
-  background: var(--accent);
-  color: var(--on-accent);
-  display: grid;
-  place-items: center;
-  font: 700 16px/1 var(--logo);
-  padding-block-end: 4px;
+  border-radius: 9px;
 }
 .add-btn {
   display: flex;

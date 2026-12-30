@@ -58,7 +58,7 @@ npm run dev
 | `npm test` | vitest: Arabic number formatting, reading rules, the Markdown and EPUB importers, the seed books |
 | `npm run test:e2e` | Playwright smoke tests against a production build under `/safha/` (`npx playwright install chromium` first) |
 
-`node scripts/icons.mjs` redraws the home-screen icons in `public/` from the logo (the word صفحة in Amiri on the accent colour), and `node scripts/share.mjs` the picture shown for a link to a sample.
+`node scripts/icons.mjs` redraws the home-screen icons in `public/` and the logo in the library from `design/logo.jpg`, and `node scripts/share.mjs` the picture shown for a link to a sample.
 
 ## Deploying
 

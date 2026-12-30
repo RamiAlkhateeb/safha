@@ -49,5 +49,8 @@ export async function drawQuote(text: string, book: BookMeta, light: boolean): P
   c.font = `700 34px ${family}`
   c.fillText('صفحة', width / 2, height - 105)
 
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('no picture'))), 'image/png'))
+  // not toBlob: Chromium leaves it for when the page is idle, and the picture could take almost 7 seconds to come
+  const [head, data] = canvas.toDataURL('image/png').split(',')
+  if (!head.startsWith('data:image/png') || !data) throw new Error('no picture')
+  return new Blob([Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))], { type: 'image/png' })
 }
