@@ -87,6 +87,7 @@ export function ContentsSheet({
                 <button type="button" onClick={() => onGo(h.ch, h.s)}>
                   <span className="toc-text quote" dir={dir}>
                     <mark className={h.c}>{h.text}</mark>
+                    {h.note && <span className="toc-note" dir="auto">{h.note}</span>}
                   </span>
                   <span className="toc-meta">{h.chTitle}</span>
                 </button>

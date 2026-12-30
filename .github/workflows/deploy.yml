@@ -35,6 +35,9 @@ jobs:
       - name: Build
         env:
           GITHUB_PAGES: 'true'
+          # Accounts (docs/ACCOUNTS.md). Both are public by design. Without them the app has no accounts
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
 
       # SPA fallback: Pages has no rewrites, so a direct load of /safha/read/kalila would 404.

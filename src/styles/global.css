@@ -75,13 +75,7 @@ svg {
 .logo {
   inline-size: 38px;
   block-size: 38px;
-  border-radius: 11px;
-  background: var(--accent);
-  color: var(--on-accent);
-  display: grid;
-  place-items: center;
-  font: 700 16px/1 var(--logo);
-  padding-block-end: 4px;
+  border-radius: 9px;
 }
 .add-btn {
   display: flex;
@@ -767,6 +761,407 @@ mark.p {
   display: flex;
   flex-wrap: wrap;
   gap: 0 24px;
+}
+
+/* ---------- a quote as a picture ---------- */
+.quote-pic {
+  display: flex;
+  justify-content: center;
+  block-size: min(46dvh, 460px);
+}
+.quote-pic img {
+  max-inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+.quote-looks,
+.goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 14px;
+}
+.quote-looks button,
+.goals button {
+  flex: 1 1 0;
+  min-block-size: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  font-size: 14px;
+}
+.quote-looks button[aria-pressed='true'],
+.goals button[aria-pressed='true'] {
+  border: 2px solid currentColor;
+  font-weight: 700;
+}
+a.btn {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+.hl-card .hl-note {
+  font: 15px/1.7 var(--ui);
+  white-space: pre-line;
+}
+.hl-src span {
+  flex: 1;
+}
+
+/* ---------- the reading goal ---------- */
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  inline-size: 100%;
+  max-inline-size: 480px;
+  margin-block-start: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: start;
+}
+.goal b,
+.goal small {
+  display: block;
+}
+.goal b {
+  font-size: 15px;
+}
+.goal small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.goal-ring {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+.goal-ring > * {
+  grid-area: 1 / 1;
+}
+.goal-ring circle {
+  stroke: color-mix(in srgb, var(--muted) 28%, transparent);
+  stroke-width: 4;
+}
+.goal-ring .read {
+  stroke: var(--accent);
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+.week {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 4px;
+  padding: 0;
+}
+.week li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.week i {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.week .some i {
+  border-color: var(--accent);
+}
+.week .on i {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.goals button {
+  flex: 1 1 22%;
+}
+/* for screen readers only */
+.sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- the account ---------- */
+.who {
+  color: var(--muted);
+}
+.who.in {
+  color: var(--accent);
+}
+.topbar .brand {
+  margin-inline-end: auto;
+}
+@media (max-width: 360px) {
+  .topbar {
+    gap: 6px;
+  }
+  .add-btn {
+    padding-inline: 10px;
+  }
+}
+.account {
+  max-inline-size: 480px;
+}
+.account .field {
+  margin-block-start: 14px;
+}
+.account .btn.solid {
+  margin-block: 20px 8px;
+}
+.link-btn.text {
+  display: inline-flex;
+  align-items: center;
+}
+.alt {
+  margin: 0;
+  color: var(--muted);
+}
+.rules {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rules li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rules .ok {
+  color: var(--accent);
+}
+.agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block-start: 16px;
+  font-size: 14px;
+}
+.agree input {
+  inline-size: 22px;
+  block-size: 22px;
+  flex: none;
+  accent-color: var(--accent);
+}
+.facts {
+  margin: 8px 0 0;
+}
+.facts div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding-block: 10px;
+  border-block-start: 1px solid var(--line);
+}
+.facts dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.facts .link-btn {
+  grid-area: 1 / 2 / span 2;
+}
+
+/* ---------- libraries ---------- */
+.libs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+.lib,
+.lib-add {
+  min-block-size: 104px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+}
+.lib {
+  background: var(--chip);
+  text-decoration: none;
+}
+.lib-add {
+  border: 1.5px dashed var(--muted);
+  color: var(--muted);
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+}
+/* up to three covers, each lying on the one after it; the room is the same for fewer */
+.lib-covers {
+  display: flex;
+  flex: none;
+  inline-size: 104px;
+}
+.lib-covers .cover {
+  inline-size: 52px;
+  flex: none;
+}
+.lib-covers .cover + .cover {
+  margin-inline-start: -26px;
+}
+.lib-covers .cover:nth-child(1) {
+  z-index: 2;
+}
+.lib-covers .cover:nth-child(2) {
+  z-index: 1;
+}
+.lib-covers {
+  isolation: isolate;
+}
+.lib b,
+.lib small,
+.lib-books b,
+.lib-books small,
+.pick b,
+.pick small {
+  display: block;
+}
+.lib b {
+  font: 700 18px/1.6 var(--bookish);
+}
+.lib small,
+.lib-books small,
+.pick small {
+  color: var(--muted);
+  font-size: 13px;
+}
+/* covers this small have room for the title only */
+:is(.lib-covers, .lib-books, .pick) .cover-author {
+  display: none;
+}
+.lib-top {
+  padding-inline: 6px;
+}
+.lib-name {
+  font: 700 28px/1.5 var(--bookish);
+  margin: 0;
+}
+.lib-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.lib-books {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.lib-books li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-block-start: 1px solid var(--line);
+}
+.lib-books a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-block: 12px;
+  text-decoration: none;
+}
+.lib-books .cover {
+  inline-size: 56px;
+  flex: none;
+}
+.lib-home {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.lib-home.on {
+  color: var(--muted);
+}
+.field {
+  display: block;
+  font-weight: 600;
+}
+.field input {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 48px;
+  margin-block-start: 6px;
+  padding-inline: 14px;
+  border: 1.5px solid var(--muted);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.pick {
+  border: 0;
+  margin: 18px 0 0;
+  padding: 0;
+}
+.pick legend {
+  padding: 0;
+  font-weight: 600;
+}
+.pick label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 8px;
+  cursor: pointer;
+}
+.pick input {
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.pick .cover {
+  inline-size: 38px;
+  flex: none;
+}
+/* the button stays in reach under a long list */
+.sheet-foot {
+  position: sticky;
+  inset-block-end: -20px;
+  z-index: 3;
+  margin-inline: -20px;
+  padding: 0 20px 20px;
+  margin-block-end: -20px;
+  background: var(--bg);
+}
+.btn.solid {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+@media (max-width: 360px) {
+  .tabs button {
+    padding-inline: 13px;
+  }
 }
 
 /* ---------- toast ---------- */

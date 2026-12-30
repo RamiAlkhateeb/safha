@@ -86,6 +86,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
+      includeAssets: ['favicon.png'],
       manifest: {
         id: base,
         name: 'صفحة',
@@ -110,7 +111,7 @@ export default defineConfig({
         // Everything the app needs, the free books and the fonts' Arabic and Latin letters included (the manifest's icons
         // are added on their own). The .woff copies are for browsers too old for a service worker, and Literata's
         // Cyrillic, Greek and Vietnamese letters wait until a book uses them (below).
-        globPatterns: ['**/*.{html,js,css,svg,woff2}'],
+        globPatterns: ['**/*.{html,js,css,svg,webp,woff2}'],
         // The books' own pages (bookPages) are for links from outside: once installed, index.html answers for them.
         globIgnores: ['read/**', '**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
         navigateFallback: 'index.html',

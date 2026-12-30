@@ -18,7 +18,13 @@ export default defineConfig({
   },
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
-    env: { GITHUB_PAGES: 'true', GITHUB_REPOSITORY: 'owner/safha' },
+    // accounts are on, with a project that does not exist: e2e/account.spec.ts answers for it
+    env: {
+      GITHUB_PAGES: 'true',
+      GITHUB_REPOSITORY: 'owner/safha',
+      VITE_SUPABASE_URL: 'https://fake-project.supabase.co',
+      VITE_SUPABASE_ANON_KEY: 'a-made-up-publishable-key',
+    },
     url: `http://localhost:${PORT}/safha/`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
