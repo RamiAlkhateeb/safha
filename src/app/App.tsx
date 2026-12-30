@@ -1,8 +1,12 @@
 import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Link, RouterProvider } from 'react-router-dom'
+import { AccountPage } from '../account/AccountPage'
+import { PrivacyPage } from '../account/PrivacyPage'
+import { ForgotPasswordPage, LogInPage, NewPasswordPage, SignUpPage } from '../account/SignPages'
 import { Toaster } from '../components/Toaster'
 import LibraryDetailPage from '../library/LibraryDetailPage'
 import LibraryPage from '../library/LibraryPage'
+import { accountsEnabled } from '../state/supabase'
 
 // The reader (and the Markdown parser it pulls in for the free books) loads only when a book opens
 const ReaderPage = lazy(() => import('../reader/ReaderPage'))
@@ -52,6 +56,16 @@ const router = createBrowserRouter(
             </Suspense>
           ),
         },
+        ...(accountsEnabled
+          ? [
+              { path: '/login', element: <LogInPage /> },
+              { path: '/signup', element: <SignUpPage /> },
+              { path: '/forgot-password', element: <ForgotPasswordPage /> },
+              { path: '/new-password', element: <NewPasswordPage /> },
+              { path: '/account', element: <AccountPage /> },
+              { path: '/privacy', element: <PrivacyPage /> },
+            ]
+          : []),
         { path: '*', element: <NotFound /> },
       ],
     },

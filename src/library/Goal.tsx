@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
 import { duration } from '../domain/format'
 import { GOALS, dayKey, daysBefore, reached, setGoal, streak, streakDays } from '../domain/goal'
+import { useAuth } from '../state/auth'
 import { readingLogStore } from '../state/goal'
 import { useStore } from '../state/persisted'
 import { clearToast } from '../state/toast'
@@ -12,6 +13,7 @@ const today = (sec: number) => (sec < 1 ? 'لم تقرأ بعد' : duration(Math
 
 export function Goal() {
   const log = useStore(readingLogStore)
+  const signedIn = useAuth().user != null
   const [open, setOpen] = useState(false)
   // left open overnight, the card moves on to the new day when it is looked at again
   const [now, setNow] = useState(() => new Date())
@@ -86,7 +88,7 @@ export function Goal() {
               </button>
             ))}
           </div>
-          <p className="fine">يُحسب الوقت والكتاب مفتوح أمامك أو يُقرأ لك، ويبقى على هذا الجهاز.</p>
+          <p className="fine">يُحسب الوقت والكتاب مفتوح أمامك أو يُقرأ لك، {signedIn ? 'ويُحفظ في حسابك' : 'ويبقى على هذا الجهاز'}.</p>
         </Sheet>
       )}
     </>

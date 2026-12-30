@@ -898,6 +898,96 @@ a.btn {
   white-space: nowrap;
 }
 
+/* ---------- the account ---------- */
+.who {
+  color: var(--muted);
+}
+.who.in {
+  color: var(--accent);
+}
+.topbar .brand {
+  margin-inline-end: auto;
+}
+@media (max-width: 360px) {
+  .topbar {
+    gap: 6px;
+  }
+  .add-btn {
+    padding-inline: 10px;
+  }
+}
+.account {
+  max-inline-size: 480px;
+}
+.account .field {
+  margin-block-start: 14px;
+}
+.account .btn.solid {
+  margin-block: 20px 8px;
+}
+.link-btn.text {
+  display: inline-flex;
+  align-items: center;
+}
+.alt {
+  margin: 0;
+  color: var(--muted);
+}
+.rules {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rules li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rules .ok {
+  color: var(--accent);
+}
+.agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block-start: 16px;
+  font-size: 14px;
+}
+.agree input {
+  inline-size: 22px;
+  block-size: 22px;
+  flex: none;
+  accent-color: var(--accent);
+}
+.facts {
+  margin: 8px 0 0;
+}
+.facts div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding-block: 10px;
+  border-block-start: 1px solid var(--line);
+}
+.facts dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.facts .link-btn {
+  grid-area: 1 / 2 / span 2;
+}
+
 /* ---------- libraries ---------- */
 .libs {
   display: grid;

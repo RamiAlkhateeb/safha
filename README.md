@@ -2,7 +2,7 @@
 
 A book reader for the phone, in Arabic. It opens with a small shelf of free classical Arabic books, and lets you add your own EPUB or Markdown file, which it turns into a book you read page by page, like an e-reader.
 
-No accounts and no server: books you add, your place in each book, your highlights and bookmarks stay in your browser (IndexedDB and localStorage). It installs on the home screen like an app and, after one visit, works without a connection.
+No account is needed: books you add, your place in each book, your highlights and bookmarks stay in your browser (IndexedDB and localStorage). It installs on the home screen like an app and, after one visit, works without a connection.
 
 ## What it does
 
@@ -16,6 +16,7 @@ No accounts and no server: books you add, your place in each book, your highligh
 - **Notes and quotes**: write a note on selected text or on a highlight; it shows with it in the lists. Any selected text or highlight can be shared or saved as a picture in the colours of the book's cover.
 - **Reading goal**: minutes a day, set in the library once something has been read, with the last seven days and the days in a row it was reached.
 - **Listening**: "استمع" in the reader's bar reads the book aloud from the page on screen with the device's own voice, marks the sentence, turns the pages and goes on into the next chapter. It needs a voice for the book's language on the device, and stops when the screen is locked.
+- **An account, if you want one**: carries your place, highlights and notes, bookmarks, libraries and reading goal to your other devices. Shared with Zubda. Set-up is in [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 - **Where you are**: the corner shows the page in the chapter, the time left in the chapter, or the page in the whole book (tap to switch), and the percentage read. The book's pages are counted in the background for the screen and settings in use, and counted again when they change.
 - **Verse**: classical poetry is set in two halves (sadr and ajuz), side by side when the page is wide enough.
 - **Installed and offline**: a Progressive Web App. Chrome and Edge (Android or a computer) install it from the library's "ثبّت" once something has been read, or from the browser's menu; on an iPhone or iPad the library explains Share → "إضافة إلى الشاشة الرئيسية". It then opens full screen, with the status bar in the paper's colour while reading. A service worker keeps the app, the free books and the fonts' Arabic and Latin letters (about 1.5 MB), so everything opens offline. A new version downloads in the background; the library offers "حدّث", or it applies the next time the app opens. On an iPhone the home-screen app has its own storage, apart from Safari's, so the hint comes on the first visit.

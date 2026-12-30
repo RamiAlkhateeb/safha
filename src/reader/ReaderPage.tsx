@@ -15,7 +15,7 @@ import { loadBook } from '../state/books'
 import { countReading } from '../state/goal'
 import { useStore } from '../state/persisted'
 import { bookmarksStore, highlightsStore, newId, positionsStore, prefsStore, settingsStore } from '../state/reading'
-import { clearToast, toast, toastUndo } from '../state/toast'
+import { clearToast, toast, toastAction, toastUndo } from '../state/toast'
 import { useMediaQuery } from '../state/useMediaQuery'
 import { ContentsSheet, type ContentsTab } from './ContentsSheet'
 import { Paginator } from './engine'
@@ -164,12 +164,15 @@ export default function ReaderPage() {
   }
 
   // ---- what the engine reports after every layout and page turn ----
+  /** The place this page saved last */
+  const wrote = useRef<{ ch: number; off: number } | null>(null)
   const onChange = useRef(() => {})
   onChange.current = () => {
     const e = engine.current
     if (!e || !book) return
     const c = book.chapters[chRef.current]
     const frac = e.fraction()
+    wrote.current = { ch: chRef.current, off: e.off }
     positionsStore.update((p) => ({
       ...p,
       [book.id]: {
@@ -286,6 +289,17 @@ export default function ReaderPage() {
     },
     [book, goTo],
   )
+
+  // read on another device since: the page stays, and offers to go there
+  useEffect(() => {
+    if (!book) return
+    return positionsStore.subscribe(() => {
+      const [mine, now] = [wrote.current, positionsStore.get()[book.id]]
+      if (!mine || !now || document.hidden || (now.ch === mine.ch && now.off === mine.off)) return
+      wrote.current = null
+      toastAction(`تابعت القراءة على جهاز آخر: ${now.chTitle}`, 'انتقل إليه', () => goTo(now.ch, now.off), 10_000)
+    })
+  }, [book, goTo])
 
   // ---- taps and swipes ----
   const drag = useRef<{ x: number; y: number; dx: number; on: boolean; id: number } | null>(null)

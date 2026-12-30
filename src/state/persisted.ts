@@ -5,6 +5,8 @@ import { useSyncExternalStore } from 'react'
 
 export interface Store<T> {
   get(): T
+  /** What is in storage now, which another tab may have just changed */
+  read(): T
   set(value: T): void
   update(fn: (value: T) => T): void
   subscribe(listener: () => void): () => void
@@ -24,6 +26,7 @@ export function createPersistedStore<T>(key: string, initial: T, parse: (raw: un
   const emit = () => listeners.forEach((l) => l())
   const store: Store<T> = {
     get: () => value,
+    read: () => (value = read()),
     set(next) {
       value = next
       try {

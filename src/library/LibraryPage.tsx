@@ -15,9 +15,11 @@ import { duration, percent } from '../domain/format'
 import { isFinished } from '../domain/reading'
 import { dirOf } from '../domain/text'
 import type { BookMeta, Dir, Position } from '../domain/types'
+import { useAuth } from '../state/auth'
 import { dropFromCache } from '../state/books'
 import { deleteUpload, restoreUpload, retryUploads, useUploads } from '../state/library'
 import { useStore } from '../state/persisted'
+import { accountsEnabled } from '../state/supabase'
 import { offerUpdate, useUpdateReady } from '../state/pwa'
 import { bookmarksStore, hideSeed, highlightsStore, positionsStore, prefsStore, showSeeds } from '../state/reading'
 import { clearToast, toast, toastUndo } from '../state/toast'
@@ -45,6 +47,7 @@ export default function LibraryPage() {
   const [importing, setImporting] = useState(false)
   const [showDeleted, setShowDeleted] = useState(false)
   const closeDeleted = useCallback(() => setShowDeleted(false), [])
+  const signedIn = useAuth().user != null
   const seeds = SEEDS.filter((b) => !prefs.hidden.includes(b.id))
   const samples = seeds.filter((b) => b.sample)
   const classics = seeds.filter((b) => !b.sample)
@@ -112,6 +115,11 @@ export default function LibraryPage() {
           <Icon name="plus" size={18} />
           أضف كتابًا
         </button>
+        {accountsEnabled && (
+          <Link className={`icon-btn who${signedIn ? ' in' : ''}`} to={signedIn ? '/account' : '/login'} aria-label={signedIn ? 'الحساب' : 'تسجيل الدخول'}>
+            <Icon name="user" />
+          </Link>
+        )}
       </header>
 
       {ready && current && <Hero book={current} pos={positions[current.id]} />}
