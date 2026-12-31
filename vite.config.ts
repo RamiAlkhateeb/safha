@@ -32,6 +32,9 @@ function themeColor(): Plugin {
   }
 }
 
+// What a report of a problem says about the version: every push to main is one, so the day it was built
+const version = new Date().toISOString().slice(0, 10)
+
 const owner = process.env.GITHUB_REPOSITORY?.split('/')[0] ?? 'ramialkhateeb'
 const site = `https://${owner.toLowerCase()}.github.io${pagesBase}`
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -75,6 +78,7 @@ function bookPages(): Plugin {
 }
 
 export default defineConfig({
+  define: { __VERSION__: JSON.stringify(version) },
   base,
   plugins: [
     react(),
