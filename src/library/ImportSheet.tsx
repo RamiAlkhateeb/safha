@@ -1,4 +1,4 @@
-// Add a book: choose or drop an EPUB or Markdown file. It is parsed in the browser (src/import/), saved in IndexedDB
+// Add a book: choose or drop an EPUB, PDF or Markdown file. It is parsed in the browser (src/import/), saved in IndexedDB
 // and opened. A file that was added before opens the book it made. Nothing is uploaded.
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -67,12 +67,12 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
         }}
       >
         <Icon name="book" size={34} />
-        <b>اختر ملف EPUB أو Markdown</b>
-        <span>أو اسحبه وأفلته هنا · ‎.epub ‎.md ‎.txt</span>
+        <b>اختر ملف EPUB أو PDF أو Markdown</b>
+        <span>أو اسحبه وأفلته هنا · ‎.epub ‎.pdf ‎.md ‎.txt</span>
         <input
           ref={input}
           type="file"
-          accept=".epub,.md,.markdown,.txt,application/epub+zip,text/markdown,text/plain"
+          accept=".epub,.pdf,application/pdf,.md,.markdown,.txt,application/epub+zip,text/markdown,text/plain"
           onChange={(e) => {
             const f = e.target.files?.[0]
             if (f) void add(f)
@@ -94,7 +94,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
       )}
       <p className="fine">
         يُفتح الكتاب ويُحفظ في هذا المتصفح فقط، ولا يُرفع إلى أي خادم. لا يمكن فتح الكتب المحمية (DRM) مثل ملفات كندل وكثير من
-        كتب المتاجر، ولا ملفات PDF بعد. تحلّ خطوط القارئ وألوانه محلّ تنسيق الكتاب، ولا يُشغَّل أي برنامج داخل الملف.
+        كتب المتاجر. تحلّ خطوط القارئ وألوانه محلّ تنسيق الكتاب، إلا ملفات PDF فتظهر بصفحاتها كما هي. ولا يُشغَّل أي برنامج داخل الملف.
       </p>
     </Sheet>
   )

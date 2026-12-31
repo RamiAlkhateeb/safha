@@ -54,10 +54,10 @@ describe('the samples', () => {
 })
 
 describe('adding a file', () => {
-  it('explains that PDF is not supported yet', async () => {
-    const pdf = new File(['%PDF-1.7'], 'book.pdf', { type: 'application/pdf' })
-    await expect(importFile(pdf)).rejects.toThrow(ImportError)
-    await expect(importFile(pdf)).rejects.toThrow('PDF')
+  it('explains a Kindle file it can not open', async () => {
+    const kindle = new File(['BOOKMOBI'], 'book.mobi')
+    await expect(importFile(kindle)).rejects.toThrow(ImportError)
+    await expect(importFile(kindle)).rejects.toThrow('كندل')
   })
 
   it('turns a Markdown file into a book', async () => {

@@ -11,7 +11,7 @@ import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
 import { QuoteSheet } from '../components/QuoteSheet'
 import { coverColors } from '../domain/cover'
-import { duration, percent } from '../domain/format'
+import { duration, pageOf, percent } from '../domain/format'
 import { isFinished } from '../domain/reading'
 import { dirOf } from '../domain/text'
 import type { BookMeta, Dir, Position } from '../domain/types'
@@ -78,7 +78,7 @@ export default function LibraryPage() {
         </div>
       ) : (
         <p className="shelf-note">
-          {uploads.length ? 'ملفات EPUB أو Markdown محفوظة على هذا الجهاز.' : 'افتح ملف EPUB أو Markdown واقرأه هنا كتابًا.'}
+          {uploads.length ? 'ملفات EPUB وPDF وMarkdown محفوظة على هذا الجهاز.' : 'افتح ملف EPUB أو PDF أو Markdown واقرأه هنا كتابًا.'}
         </p>
       )}
       <div className="shelf">
@@ -87,7 +87,7 @@ export default function LibraryPage() {
         ))}
         <button type="button" className="add-tile" onClick={() => setImporting(true)}>
           <Icon name="plus" size={30} />
-          أضف ملف EPUB أو Markdown
+          أضف ملف EPUB أو PDF أو Markdown
         </button>
       </div>
       {deleted.length > 0 && (
@@ -228,7 +228,7 @@ function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
               </div>
               {!done && (
                 <div className="hero-where">
-                  {pos.chTitle} · {duration(pos.left)} حتى نهاية الفصل
+                  {book.pages ? pageOf(pos.ch + 1, book.pages) : `${pos.chTitle} · ${duration(pos.left)} حتى نهاية الفصل`}
                 </div>
               )}
             </>

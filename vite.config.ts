@@ -74,12 +74,36 @@ function bookPages(): Plugin {
   }
 }
 
+/**
+ * What draws the pictures of scanned PDFs (JBIG2, JPEG 2000) and their colours, for src/import/pdf.ts: PDF.js asks for
+ * these files by name, in one folder.
+ */
+function pdfDecoders(): Plugin {
+  const files = ['jbig2.wasm', 'openjpeg.wasm', 'qcms_bg.wasm']
+  const read = (name: string) => readFileSync(new URL(`node_modules/pdfjs-dist/wasm/${name}`, import.meta.url))
+  return {
+    name: 'safha-pdf-decoders',
+    generateBundle() {
+      for (const name of files) this.emitFile({ type: 'asset', fileName: `pdf/${name}`, source: read(name) })
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = files.find((f) => req.url?.split('?')[0].endsWith(`/pdf/${f}`))
+        if (!name) return next()
+        res.setHeader('Content-Type', 'application/wasm')
+        res.end(read(name))
+      })
+    },
+  }
+}
+
 export default defineConfig({
   base,
   plugins: [
     react(),
     themeColor(),
     bookPages(),
+    pdfDecoders(),
     // Installable and usable offline: a manifest for the home screen, and a service worker that keeps the app's files
     // (src/state/pwa.ts registers it). A new version waits until the library's "حدّث", or until the app is next
     // opened, so an open page never asks for files the new version no longer has.
@@ -91,7 +115,7 @@ export default defineConfig({
         id: base,
         name: 'صفحة',
         short_name: 'صفحة',
-        description: 'اقرأ كتب التراث العربي المجانية، وأضف كتبك بصيغة EPUB أو Markdown واقرأها كأنها كتاب مطبوع.',
+        description: 'اقرأ كتب التراث العربي المجانية، وأضف كتبك بصيغة EPUB أو PDF أو Markdown واقرأها كأنها كتاب مطبوع.',
         lang: 'ar',
         dir: 'rtl',
         start_url: base,
@@ -111,7 +135,7 @@ export default defineConfig({
         // Everything the app needs, the free books and the fonts' Arabic and Latin letters included (the manifest's icons
         // are added on their own). The .woff copies are for browsers too old for a service worker, and Literata's
         // Cyrillic, Greek and Vietnamese letters wait until a book uses them (below).
-        globPatterns: ['**/*.{html,js,css,svg,webp,woff2}'],
+        globPatterns: ['**/*.{html,js,mjs,css,svg,webp,wasm,woff2}'],
         // The books' own pages (bookPages) are for links from outside: once installed, index.html answers for them.
         globIgnores: ['read/**', '**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
         navigateFallback: 'index.html',

@@ -5,9 +5,8 @@ import JSZip from 'jszip'
 import { isRTL } from '../domain/text'
 import { countWords } from '../domain/text'
 import type { Chapter } from '../domain/types'
+import { ImportError } from './error'
 import { clean } from './sanitize'
-
-export class ImportError extends Error {}
 
 export interface ParsedEpub {
   title: string

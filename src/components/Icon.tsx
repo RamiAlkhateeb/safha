@@ -23,6 +23,9 @@ const PATHS = {
   before: 'M6 6l6 6-6 6M12 6l6 6-6 6',
   after: 'M18 6l-6 6 6 6M12 6l-6 6 6 6',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
+  paper: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  zoomIn: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L20 20M7.500 10.500h6M10.500 7.500v6',
+  zoomOut: 'M10.5 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L20 20M7.500 10.500h6',
   copy: 'M9 9h10v12H9zM5 15H4V3h12v1',
   // opens something below it; turned over (CSS) once open
   chevron: 'M6 9l6 6 6-6',

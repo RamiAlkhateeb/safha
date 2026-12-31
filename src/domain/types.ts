@@ -1,3 +1,5 @@
+import type { PdfEntry } from './pdf.ts'
+
 // The app's data, in one place. Everything saved in the browser (localStorage, IndexedDB) has one of these shapes.
 
 export type Dir = 'rtl' | 'ltr'
@@ -29,7 +31,7 @@ export interface BookMeta {
   source: 'seed' | 'upload'
   /** Colours of a generated cloth cover: [cloth, lettering] */
   colors?: [string, string]
-  /** A cover picture (data: URL) taken from an uploaded EPUB */
+  /** A cover picture (data: URL) taken from an uploaded EPUB, or a PDF's first page */
   cover?: string | null
   /** One line under the title (seed books) */
   blurb?: string
@@ -38,16 +40,23 @@ export interface BookMeta {
   /** Set on a book whose first chapters are free here and the rest is sold */
   sample?: Sample
   added?: number
+  /** Set on a PDF, which keeps its own pages: how many there are */
+  pages?: number
   /** When an added book was deleted; it can be put back for a while (deleted.ts), then it is erased */
   deleted?: number
 }
 
 export interface Book extends BookMeta {
+  /** None in a PDF */
   chapters: Chapter[]
+  /** A PDF's file, and its contents list */
+  pdf?: ArrayBuffer
+  toc?: PdfEntry[]
 }
 
 /** Where a reader stopped: saved as a character offset inside the chapter, so a new font size can't lose the place */
 export interface Position {
+  /** In a PDF, the page (from 0); `off` is then 0 */
   ch: number
   off: number
   /** Whole-book progress, 0..1 */

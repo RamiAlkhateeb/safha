@@ -84,7 +84,7 @@ test('a Markdown file becomes a book', async ({ page }) => {
   await expect(page.getByRole('link', { name: /عادات صغيرة للقراءة/ }).first()).toBeVisible()
 })
 
-test('an EPUB becomes a book, and a PDF is explained', async ({ page }) => {
+test('an EPUB becomes a book, after a file that can not', async ({ page }) => {
   const zip = new JSZip()
   zip.file('mimetype', 'application/epub+zip')
   zip.file('META-INF/container.xml', '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
@@ -94,8 +94,8 @@ test('an EPUB becomes a book, and a PDF is explained', async ({ page }) => {
 
   await page.goto('./')
   await page.getByRole('button', { name: 'أضف كتابًا' }).click()
-  await page.locator('input[type="file"]').setInputFiles({ name: 'book.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7') })
-  await expect(page.getByRole('alert')).toContainText('PDF')
+  await page.locator('input[type="file"]').setInputFiles({ name: 'book.mobi', mimeType: 'application/octet-stream', buffer: Buffer.from('BOOKMOBI') })
+  await expect(page.getByRole('alert')).toContainText('كندل')
   await page.locator('input[type="file"]').setInputFiles({ name: 'test.epub', mimeType: 'application/epub+zip', buffer })
   await expect(page.locator('.chrome-title')).toHaveText('كتاب تجربة')
   await page.mouse.click(195, 420)

@@ -12,7 +12,7 @@ import { useMediaQuery } from '../state/useMediaQuery'
 
 const set = (patch: Partial<Settings>) => settingsStore.update((s) => ({ ...s, ...patch }))
 
-function Options<T extends string | number | boolean>({
+export function Options<T extends string | number | boolean>({
   label,
   value,
   options,

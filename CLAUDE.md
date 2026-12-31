@@ -26,7 +26,8 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. Everything
 - **Reading goal** (`src/domain/goal.ts`): time counts while a book is on screen and was touched in the last 3 minutes, or is read aloud. Days are the reader's local dates, and each keeps the goal it had, so changing the goal does not undo earlier days.
 - **Accounts are optional** and shared with Zubda (repo `Courses`): the same project, people and password rules. Without `VITE_SUPABASE_*` there is no account UI and no request. Only the project's URL and publishable key go in the app, never a secret key. Screens call `src/state/auth.ts` only; `src/state/sync.ts` is the only file that reads or writes the table. Deleting the account deletes it in Zubda too: the screen must say so. Nothing here may change Zubda's tables.
 - **Sync** (`src/domain/sync.ts`) compares both sides with the copy they last had in common, so deletions follow too, and saves only over the revision it read. Added books, with the place and marks in them (`isAdded`), and the text settings stay on the device.
-- PDF, MOBI, AZW and KFX are refused with an Arabic explanation (`src/import/index.ts`).
+- **A PDF keeps its own pages** (`src/reader/PdfReader.tsx`, which `ReaderPage` opens in its place; PDF.js in `src/import/pdf.ts`, loaded only then). It is a `Book` with `pages`, `toc`, its file in `pdf`, and no chapters. A place in it is its page: `Position.ch` from 0, `off` 0, the one exception to the offset rule. No highlights, text settings or reading aloud. The file is only drawn: never add PDF.js's sandbox, which runs scripts in it. `pdfDecoders` in `vite.config.ts` puts its decoders for scans in `pdf/`; the legacy build is used, for older phones.
+- MOBI, AZW and KFX are refused with an Arabic explanation (`src/import/index.ts`).
 - **Installable and offline** (`vite-plugin-pwa` in `vite.config.ts`, registered by `src/state/pwa.ts`). The service worker precaches every built file, so anything the app needs must go through the build (imported, or in `public/`). A new version waits for the library's "حدّث" or the next launch, never skips waiting on its own: an open page would ask for files the new version no longer has. Nothing about updates or installing is shown in the reader. No service worker in dev.
 - **Every free book has a page of its own** in the build, `read/<id>.html` (`bookPages` in `vite.config.ts`): the app's page with the book's title, line and picture, so its address (`/safha/read/<id>`) can be shared or put in a profile. The service worker leaves these out.
 
@@ -34,12 +35,12 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. Everything
 | Folder | What lives there | May import |
 | --- | --- | --- |
 | `src/domain/` | pure rules: types, formatting, reading settings and time left, cover colours. No React, no browser storage | `domain` |
-| `src/import/` | file → book: Markdown (`marked`, verse fences), EPUB (`JSZip`), sanitising | `domain` |
+| `src/import/` | file → book: Markdown (`marked`, verse fences), EPUB (`JSZip`), PDF (`pdf.ts`), sanitising | `domain` |
 | `src/books/` | the free books: `seeds.ts` (the list, data only, as `vite.config.ts` reads it too), `catalog.ts` (loads a text), `libraries.ts` (the ready-made libraries), one `.md` each | `domain` |
 | `src/state/` | persisted stores (`createPersistedStore`, localStorage keys `safha:*:v1`), the IndexedDB library of added books, the book loader, toasts, the service worker and install prompt (`pwa.ts`) | `domain`, `import`, `books` |
 | `src/components/` | shared UI: `Sheet` (modal dialog; Tab stays inside it), `QuoteSheet` (a quote drawn as a picture, `quoteImage.ts`), `Cover`, `BuyLink`, `Icon`, `Logo`, `Toaster` | `domain`, `state` |
 | `src/library/` | the library screen (its tab is `?view=`), the page of one library (`/libraries/:id`), and their sheets | everything above |
-| `src/reader/` | the reader: `engine.ts` (`Paginator`, columns, offsets, marks), `ReaderPage`, its sheets | everything above |
+| `src/reader/` | the reader: `engine.ts` (`Paginator`, columns, offsets, marks), `ReaderPage`, its sheets; `PdfReader`, `pdfPages.ts` (drawn pages) and `PdfSheets` for a PDF | everything above |
 | `src/account/` | signing in and up, a new password, the account, terms and privacy | `domain`, `state`, `components` |
 | `src/app/` | router | anything |
 
