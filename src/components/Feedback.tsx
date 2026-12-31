@@ -2,7 +2,7 @@
 // The words are those of the other apps (FeedbackTexts in the repo Nxt.UI).
 import { useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
-import { KINDS, MAX_TEXT, canSend, goodEmail, type FeedbackDraft, type FeedbackKind } from '../domain/feedback'
+import { KINDS, MAX_TEXT, NO_DRAFT, canSend, goodEmail, type FeedbackDraft, type FeedbackKind } from '../domain/feedback'
 import { detailsNow, draftStore, sendFeedback } from '../state/feedback'
 import { useStore } from '../state/persisted'
 import { clearToast } from '../state/toast'
@@ -78,7 +78,8 @@ export function FeedbackSheet({ kind: first, onClose }: { kind: FeedbackKind; on
     setSending(false)
     if ('failed' in result) return setFailed(result.failed)
     setSent({ number: result.number, reply: draft.email.trim() !== '' })
-    draftStore.set({ id: '', kind: 'problem', text: '', email: '' })
+    // the sheet may have been closed and opened again on the way: what was written since is another message, and stays
+    draftStore.update((d) => (d.text === draft.text && d.email === draft.email ? NO_DRAFT : d))
   }
 
   if (sent)

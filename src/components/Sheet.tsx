@@ -13,7 +13,7 @@ const PULL = 40
 
 /** What Tab reaches inside the sheet as it is now, in order */
 const stops = (sheet: HTMLElement) =>
-  [...sheet.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')].filter(
+  [...sheet.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]')].filter(
     (el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0,
   )
 

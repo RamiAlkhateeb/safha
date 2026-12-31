@@ -38,6 +38,44 @@ test('a problem is reported; until it is sent the message stays, also after a re
   await expect(page.getByLabel('ماذا تحب أن ترى؟')).toHaveValue('')
 })
 
+test('what is written while a message is on its way is kept', async ({ page }) => {
+  let arrive = () => {}
+  const onItsWay = new Promise<void>((resolve) => (arrive = resolve))
+  await page.route(WORKER, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+    await onItsWay
+    return route.fulfill({ json: { number: 'K7M4Q2' }, headers: CORS })
+  })
+  await page.goto('./')
+  const report = page.getByRole('button', { name: 'أبلغ عن مشكلة' })
+  const text = page.getByLabel('ما المشكلة؟')
+  await report.click()
+  await text.fill('الرسالة الأولى')
+  await page.getByRole('button', { name: 'إرسال', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await report.click()
+  await text.fill('رسالة ثانية')
+  const answered = page.waitForEvent('requestfinished', (request) => request.url() === WORKER && request.method() === 'POST')
+  arrive()
+  await answered
+  await page.reload()
+  await report.click()
+  await expect(text).toHaveValue('رسالة ثانية')
+})
+
+test('the keyboard reaches what goes with a report before anything is written', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أبلغ عن مشكلة' }).click()
+  await page.getByRole('checkbox').focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByText('اعرض ما سيُرفق')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.feedback-form dl')).toBeVisible()
+  // and from there on round to the top of the sheet
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'إغلاق' })).toBeFocused()
+})
+
 test('the error screen offers to report the problem', async ({ page }) => {
   await page.route('**/assets/ReaderPage-*.js', (route) => route.abort())
   await page.goto('./read/kalila')
