@@ -7,6 +7,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { SEEDS } from '../books/catalog'
 import { BuyLink } from '../components/BuyLink'
 import { Cover } from '../components/Cover'
+import { Feedback } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
 import { QuoteSheet } from '../components/QuoteSheet'
@@ -177,6 +178,8 @@ export default function LibraryPage() {
             <Highlights books={all} />
           </div>
         )}
+
+        <Feedback />
 
         <p className="foot">
           كتب التراث هنا مختارات منها إلى أن تُضاف نصوصها الكاملة. والكتب التي تضيفها تُقرأ في هذا المتصفح وتبقى على

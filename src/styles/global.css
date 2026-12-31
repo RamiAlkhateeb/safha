@@ -1164,6 +1164,138 @@ a.btn {
   }
 }
 
+/* ---------- feedback to the developer ---------- */
+.feedback {
+  margin-block-start: 40px;
+  max-inline-size: 480px;
+}
+.feedback-lines {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.feedback-lines button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  inline-size: 100%;
+  min-block-size: 60px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  text-align: start;
+}
+.feedback-lines button + button {
+  border-block-start: 1px solid var(--line);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+.feedback-lines svg {
+  flex: none;
+  color: var(--accent);
+}
+.feedback-lines b,
+.feedback-lines small {
+  display: block;
+}
+.feedback-lines small,
+.feedback-form .field small,
+.feedback-form summary,
+.feedback-form dt {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.feedback-form {
+  display: grid;
+  gap: 14px;
+}
+.feedback-form .goals {
+  margin: 0;
+}
+.feedback-form textarea {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 120px;
+  margin-block-start: 6px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--muted);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+.feedback-form ::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.feedback-form .btn {
+  margin: 0;
+}
+.feedback-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.feedback-include {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+}
+.feedback-include input {
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.feedback-form summary {
+  min-block-size: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+.feedback-form dl {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--chip);
+  font-size: 14px;
+}
+.feedback-form dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.feedback-form dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.feedback-failed {
+  margin: 0;
+  color: var(--error);
+}
+.feedback-sent {
+  padding-block: 16px;
+  text-align: center;
+}
+.feedback-sent svg {
+  margin-inline: auto;
+  color: var(--accent);
+}
+.feedback-sent p {
+  margin: 4px 0;
+}
+.feedback-sent bdi {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+
 /* ---------- toast ---------- */
 .toast {
   position: fixed;

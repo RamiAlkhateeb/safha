@@ -23,6 +23,8 @@ const PATHS = {
   before: 'M6 6l6 6-6 6M12 6l6 6-6 6',
   after: 'M18 6l-6 6 6 6M12 6l-6 6 6 6',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
+  warning: 'M12 4L2.5 20h19zM12 10v4M12 17h.01',
+  idea: 'M15 14c.2-1 .7-1.700 1.500-2.500 1-.9 1.500-2.200 1.500-3.500A6 6 0 0 0 6 8c0 1 .2 2.200 1.500 3.500.7.7 1.300 1.500 1.500 2.500M9 18h6M10 21.500h4',
   copy: 'M9 9h10v12H9zM5 15H4V3h12v1',
   // opens something below it; turned over (CSS) once open
   chevron: 'M6 9l6 6 6-6',

@@ -1,8 +1,9 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { createBrowserRouter, Link, RouterProvider } from 'react-router-dom'
 import { AccountPage } from '../account/AccountPage'
 import { PrivacyPage } from '../account/PrivacyPage'
 import { ForgotPasswordPage, LogInPage, NewPasswordPage, SignUpPage } from '../account/SignPages'
+import { FeedbackSheet } from '../components/Feedback'
 import { Toaster } from '../components/Toaster'
 import LibraryDetailPage from '../library/LibraryDetailPage'
 import LibraryPage from '../library/LibraryPage'
@@ -16,17 +17,24 @@ const ReaderPage = lazy(() => import('../reader/ReaderPage'))
  * reload is what tries again, as the browser remembers a script that failed to load.
  */
 function Failed() {
+  const [reporting, setReporting] = useState(false)
   return (
-    <div className="missing" role="alert">
-      <h1>تعذّر فتح هذه الصفحة</h1>
-      <p>تحقّق من الاتصال، ثم حاول مرة أخرى.</p>
-      <button type="button" className="go solid" onClick={() => location.reload()}>
-        حاول مرة أخرى
-      </button>
-      <Link className="link-btn" to="/" replace>
-        إلى المكتبة
-      </Link>
-    </div>
+    <>
+      <div className="missing" role="alert">
+        <h1>تعذّر فتح هذه الصفحة</h1>
+        <p>تحقّق من الاتصال، ثم حاول مرة أخرى.</p>
+        <button type="button" className="go solid" onClick={() => location.reload()}>
+          حاول مرة أخرى
+        </button>
+        <Link className="link-btn" to="/" replace>
+          إلى المكتبة
+        </Link>
+        <button type="button" className="link-btn" onClick={() => setReporting(true)}>
+          أبلغ عن مشكلة
+        </button>
+      </div>
+      {reporting && <FeedbackSheet kind="problem" onClose={() => setReporting(false)} />}
+    </>
   )
 }
 
