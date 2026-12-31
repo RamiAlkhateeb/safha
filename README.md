@@ -1,6 +1,6 @@
 # Safha (صفحة)
 
-A book reader for the phone, in Arabic. It opens with a small shelf of free classical Arabic books, and lets you add your own EPUB or Markdown file, which it turns into a book you read page by page, like an e-reader.
+A book reader for the phone, in Arabic. It opens with a small shelf of free classical Arabic books, and lets you add your own EPUB, PDF or Markdown file and read it page by page, like an e-reader.
 
 No account is needed: books you add, your place in each book, your highlights and bookmarks stay in your browser (IndexedDB and localStorage). It installs on the home screen like an app and, after one visit, works without a connection.
 
@@ -20,7 +20,7 @@ No account is needed: books you add, your place in each book, your highlights an
 - **Feedback**: "رأيك يهمنا" at the end of the library, and "أبلغ عن مشكلة" on the error screen, email a message to the developer through the Worker in the repo `Nxt.UI` (`feedback-worker`). It says what goes with it before it is sent; an unsent message stays in the browser.
 - **Where you are**: the corner shows the page in the chapter, the time left in the chapter, or the page in the whole book (tap to switch), and the percentage read. The book's pages are counted in the background for the screen and settings in use, and counted again when they change.
 - **Verse**: classical poetry is set in two halves (sadr and ajuz), side by side when the page is wide enough.
-- **Installed and offline**: a Progressive Web App. Chrome and Edge (Android or a computer) install it from the library's "ثبّت" once something has been read, or from the browser's menu; on an iPhone or iPad the library explains Share → "إضافة إلى الشاشة الرئيسية". It then opens full screen, with the status bar in the paper's colour while reading. A service worker keeps the app, the free books and the fonts' Arabic and Latin letters (about 1.5 MB), so everything opens offline. A new version downloads in the background; the library offers "حدّث", or it applies the next time the app opens. On an iPhone the home-screen app has its own storage, apart from Safari's, so the hint comes on the first visit.
+- **Installed and offline**: a Progressive Web App. Chrome and Edge (Android or a computer) install it from the library's "ثبّت" once something has been read, or from the browser's menu; on an iPhone or iPad the library explains Share → "إضافة إلى الشاشة الرئيسية". It then opens full screen, with the status bar in the paper's colour while reading. A service worker keeps the app, the free books and the fonts' Arabic and Latin letters and what reads a PDF (about 4 MB before compression), so everything opens offline. A new version downloads in the background; the library offers "حدّث", or it applies the next time the app opens. On an iPhone the home-screen app has its own storage, apart from Safari's, so the hint comes on the first visit.
 
 ## Adding a book
 
@@ -35,7 +35,7 @@ A file you added before opens the book it made, not a second copy.
   ```
   ````
 
-- **PDF is not supported yet.** PDF pages are fixed and don't reflow, and the text inside Arabic PDFs often comes out in the wrong order or as presentation forms; scanned books have no text at all without OCR. The app says so and suggests converting to EPUB first (for example with Calibre).
+- **PDF**: shown by its own pages, as they are (PDF.js), because the text inside Arabic PDFs often comes out in the wrong order, and scanned books have none. Two fingers or the bar's buttons make a page larger; the paper colour tints or darkens it; the file's contents list, a page number and bookmarks lead to a page; a wide screen shows two. The direction follows the text of the first pages (Arabic for a scan) and can be changed. The text's size and face, highlights, notes, quotes and reading aloud are for EPUB and Markdown books only. Files with a password are refused.
 
 ## The free books
 
@@ -56,7 +56,7 @@ npm run dev
 | `npm run dev` | dev server |
 | `npm run build` | type-check (`tsc -b`) and production build |
 | `npm run lint` | oxlint |
-| `npm test` | vitest: Arabic number formatting, reading rules, the Markdown and EPUB importers, the seed books |
+| `npm test` | vitest: Arabic number formatting, reading rules, the PDF reader's rules, the Markdown and EPUB importers, the seed books |
 | `npm run test:e2e` | Playwright smoke tests against a production build under `/safha/` (`npx playwright install chromium` first) |
 
 `node scripts/icons.mjs` redraws the home-screen icons in `public/` and the logo in the library from `design/logo.jpg`, and `node scripts/share.mjs` the picture shown for a link to a sample.
@@ -67,4 +67,4 @@ npm run dev
 
 ## Stack
 
-Vite, React 19, TypeScript, react-router, marked (Markdown), JSZip (EPUB), DOMPurify (every imported book is sanitised), fonts self-hosted with `@fontsource`, `vite-plugin-pwa` (Workbox) for the manifest and the service worker.
+Vite, React 19, TypeScript, react-router, marked (Markdown), JSZip (EPUB), PDF.js (PDF), DOMPurify (every imported book is sanitised), fonts self-hosted with `@fontsource`, `vite-plugin-pwa` (Workbox) for the manifest and the service worker.

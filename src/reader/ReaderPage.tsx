@@ -1,7 +1,7 @@
 // The reader (/read/:bookId). The page fills the screen; a tap in the middle shows the bars, a tap on either side or a
 // swipe turns the page (for an Arabic book the next page is on the left, as in a printed Arabic book). Selecting text
 // offers highlight colours and Copy. Settings, contents and highlights open in sheets.
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type PointerEvent } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type PointerEvent } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BUY } from '../components/BuyLink'
 import { Icon } from '../components/Icon'
@@ -23,6 +23,10 @@ import { HighlightSheet } from './HighlightSheet'
 import { BookPages } from './pages'
 import { canSpeak, useSpeech } from './useSpeech'
 import { TextSheet } from './TextSheet'
+import { usePaperColor } from './usePaperColor'
+
+// with the PDF library, which only a PDF needs
+const PdfReader = lazy(() => import('./PdfReader'))
 
 type OpenSheet = null | { kind: 'text' } | { kind: 'contents'; tab: ContentsTab } | { kind: 'highlight'; id: string; writing?: boolean } | { kind: 'quote'; text: string }
 
@@ -68,6 +72,8 @@ export default function ReaderPage() {
   const [book, setBook] = useState<Book | null | undefined>(undefined)
   /** Why the book could not be loaded: thrown on render, for the router's error screen */
   const [failed, setFailed] = useState<{ error: unknown } | null>(null)
+  /** A PDF, which PdfReader shows; `book` then stays undefined, and nothing here runs */
+  const [pdf, setPdf] = useState<Book | null>(null)
   const [ch, setCh] = useState(0)
   const [chrome, setChrome] = useState(false)
   const [sheet, setSheet] = useState<OpenSheet>(null)
@@ -106,10 +112,12 @@ export default function ReaderPage() {
   useEffect(() => {
     let alive = true
     setBook(undefined)
+    setPdf(null)
     setFailed(null)
     const opened = (b: Book | null) => {
       if (!alive) return
       if (!b) return setBook(null)
+      if (b.pdf) return setPdf(b)
       const saved = positionsStore.get()[b.id]
       const qch = params.get('ch')
       const start = qch != null ? { ch: Number(qch) || 0, off: Number(params.get('off')) || 0 } : saved ?? { ch: 0, off: 0 }
@@ -134,19 +142,8 @@ export default function ReaderPage() {
     }
   }, [book])
 
-  // the phone's status bar takes the paper's colour (--pg in reader.css) while a book is open
   const paper = paperFor(settings, prefersDark)
-  const missing = book === null
-  useEffect(() => {
-    const page = stageRef.current?.closest('.reader')
-    if (!page) return
-    const meta = document.createElement('meta')
-    meta.name = 'theme-color'
-    meta.content = getComputedStyle(page).getPropertyValue('--pg').trim()
-    // the first theme-color that applies wins over the library's two (index.html)
-    document.head.prepend(meta)
-    return () => meta.remove()
-  }, [paper, missing])
+  usePaperColor(stageRef, paper, book === null)
 
   // ---- reading aloud, and the time read ----
   const nextChapter = useCallback(() => {
@@ -485,6 +482,14 @@ export default function ReaderPage() {
           إلى المكتبة
         </button>
       </div>
+    )
+  }
+
+  if (pdf) {
+    return (
+      <Suspense fallback={<div className="reader" data-paper={paper} />}>
+        <PdfReader key={pdf.id} book={pdf} leave={leave} />
+      </Suspense>
     )
   }
 

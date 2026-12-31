@@ -103,7 +103,7 @@ export const useUploads = (): Uploads =>
   )
 
 export const metaOf = (book: Book): BookMeta => {
-  const { chapters: _c, ...meta } = book
+  const { chapters: _c, pdf: _p, toc: _t, ...meta } = book
   return meta
 }
 
@@ -122,32 +122,46 @@ const contentOf = async (id: string) => (await tx(['content'], 'readonly', (t) =
 /** An added book with its text; undefined when it is not here, or was deleted */
 export async function getUpload(id: string): Promise<Book | undefined> {
   const meta = (await tx(['meta'], 'readonly', (t) => t.objectStore('meta').get(id))) as BookMeta | undefined
-  return meta && meta.deleted == null ? contentOf(id) : undefined
+  const book = meta && meta.deleted == null ? await contentOf(id) : undefined
+  // what the list says of it is newer (setUploadLang)
+  return book && { ...book, ...meta }
 }
 
-/** The added book with the same title, author and text, so a file opened again is not a second copy; else undefined */
+/** Whether two PDFs are the same file */
+function samePdf(a: ArrayBuffer, b: ArrayBuffer | undefined): boolean {
+  if (a.byteLength !== b?.byteLength) return false
+  const [x, y] = [new Uint8Array(a), new Uint8Array(b)]
+  return x.every((byte, i) => byte === y[i])
+}
+
+/** The added book with the same title, author and text (or the same PDF), so a file opened again is not a second copy; else undefined */
 export async function sameUpload(book: Book): Promise<BookMeta | undefined> {
   const text = JSON.stringify(book.chapters)
   const alike = (await allMeta()).filter((m) => m.title === book.title && m.author === book.author)
   // one in the library before one that was deleted
   for (const m of [...alike.filter((m) => m.deleted == null), ...alike.filter((m) => m.deleted != null)]) {
-    if (JSON.stringify((await contentOf(m.id))?.chapters) === text) return m
+    const kept = await contentOf(m.id)
+    if (book.pdf ? samePdf(book.pdf, kept?.pdf) : !kept?.pdf && JSON.stringify(kept?.chapters) === text) return m
   }
   return undefined
 }
 
-async function setDeleted(id: string, deleted: number | undefined) {
+async function changeMeta(id: string, change: (meta: BookMeta) => BookMeta) {
   await tx(['meta'], 'readwrite', (t) => {
     const store = t.objectStore('meta')
     const req = store.get(id)
     req.onsuccess = () => {
-      if (!req.result) return
-      const { deleted: _d, ...meta } = req.result as BookMeta
-      store.put(deleted == null ? meta : { ...meta, deleted })
+      if (req.result) store.put(change(req.result as BookMeta))
     }
   })
   await refresh()
 }
+
+const setDeleted = (id: string, deleted: number | undefined) =>
+  changeMeta(id, ({ deleted: _d, ...meta }) => (deleted == null ? meta : { ...meta, deleted }))
+
+/** Changes an added book's language, and with it the way its pages turn */
+export const setUploadLang = (id: string, lang: string) => changeMeta(id, (meta) => ({ ...meta, lang }))
 
 /** Takes an added book off the library. Its text, place and marks are kept until it is erased */
 export const deleteUpload = (id: string) => setDeleted(id, Date.now())

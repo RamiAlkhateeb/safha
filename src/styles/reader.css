@@ -750,3 +750,86 @@
   font: 19px/1.9 var(--face);
   margin: 4px 0 8px;
 }
+
+/* ---------- a PDF: its own pages (PdfReader) ---------- */
+.pdf-stage {
+  position: absolute;
+  inset-block: 8px 44px;
+  inset-inline: 0;
+  overflow: hidden;
+  display: flex;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.reader.zoomed .pdf-stage {
+  overflow: auto;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+}
+/* Its margins centre it, and unlike a centred flex item it can be scrolled to all its edges once it is larger */
+.pdf-spread {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: auto;
+}
+.pdf-page {
+  flex: none;
+  position: relative;
+  background: #ffffff;
+  color: #1d1c1a;
+  outline: 1px solid var(--rl);
+}
+.pdf-page canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.pdf-page > div {
+  block-size: 100%;
+}
+.pdf-page p {
+  position: absolute;
+  inset: 40% 16px auto;
+  margin: 0;
+  text-align: center;
+}
+/* White paper becomes the reader's: tinted, or turned dark with the letters light and the colours still themselves */
+.reader[data-paper='ivory'] .pdf-page {
+  background: var(--pg);
+}
+.reader[data-paper='ivory'] .pdf-page canvas {
+  mix-blend-mode: multiply;
+}
+.reader:is([data-paper='grey'], [data-paper='black']) .pdf-page {
+  background: var(--pg);
+  color: var(--tx);
+}
+.reader:is([data-paper='grey'], [data-paper='black']) .pdf-page canvas {
+  filter: invert(0.88) hue-rotate(180deg);
+  mix-blend-mode: lighten;
+}
+.reader[data-paper='black'] .pdf-page canvas {
+  filter: invert(1) hue-rotate(180deg) brightness(0.8);
+}
+.go-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 12px;
+}
+.go-page label {
+  flex: 1;
+}
+.go-page input {
+  inline-size: 84px;
+  min-block-size: 44px;
+  border: 1.5px solid var(--dim);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: 16px var(--ui);
+  text-align: center;
+}

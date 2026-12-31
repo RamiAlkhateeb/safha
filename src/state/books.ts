@@ -19,7 +19,8 @@ export async function loadBook(id: string): Promise<Book | null> {
   } else {
     book = (await getUpload(id)) ?? null
   }
-  if (book) cache.set(id, book)
+  // a PDF's file can be very large: it is read again when it is opened again
+  if (book && !book.pdf) cache.set(id, book)
   return book
 }
 
