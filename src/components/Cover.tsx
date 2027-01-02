@@ -1,7 +1,7 @@
 // A book cover: the book's own picture, or a generated cloth cover with the title and author. The spine strip sits on
 // the binding side: the right for an Arabic book, the left for a left-to-right one.
 import type { CSSProperties } from 'react'
-import { coverColors, coverTitleSize } from '../domain/cover'
+import { coverColors, coverTitleSize, coverUrl } from '../domain/cover'
 import { dirOf } from '../domain/text'
 import type { BookMeta } from '../domain/types'
 
@@ -12,7 +12,7 @@ export function Cover({ book }: { book: BookMeta }) {
   return (
     <div className="cover" dir={dir} lang={book.lang} style={style} aria-hidden="true">
       {book.cover ? (
-        <img src={book.source === 'seed' ? import.meta.env.BASE_URL + book.cover : book.cover} alt="" />
+        <img src={coverUrl(book)!} alt="" />
       ) : (
         <div className="cover-in">
           <div>

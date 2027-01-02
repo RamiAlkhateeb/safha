@@ -12,6 +12,8 @@ export interface LayoutOptions {
   keep?: number
   /** Open on the last page (going back from the next chapter) */
   end?: boolean
+  /** Open on the book's cover, the page before the first chapter's text. Without `keep`, the cover stays if it is open */
+  cover?: boolean
 }
 
 export class Paginator {
@@ -19,6 +21,8 @@ export class Paginator {
   pages = 1
   /** Character offset of the first letter on screen */
   off = 0
+  /** The book's cover is on screen, and no text: `off` is then the first letter after it, as on the next page */
+  onCover = false
   /** Columns per screen: 1 on a phone, 2 on a wide screen */
   n = 1
   /**
@@ -54,8 +58,10 @@ export class Paginator {
     this.total = length(this.flow)
   }
 
-  layout({ mode, margin, keep, end }: LayoutOptions) {
+  layout({ mode, margin, keep, end, cover }: LayoutOptions) {
     const target = keep ?? this.off
+    const hasCover = !!this.flow.querySelector('.cover-page')
+    const toCover = hasCover && (cover ?? (keep === undefined && this.onCover))
     this.mode = mode
     const { stage, flow } = this
     stage.scrollLeft = 0
@@ -66,10 +72,11 @@ export class Paginator {
       this.pages = 1
       this.page = 0
       stage.scrollTop = 0
-      const rect = target > 0 ? this.rectAt(target) : null
+      const rect = target > 0 || (hasCover && !toCover && !end) ? this.rectAt(target) : null
       if (rect) stage.scrollTop = rect.top - stage.getBoundingClientRect().top - 8
       else if (end) stage.scrollTop = stage.scrollHeight
       this.off = this.firstVisibleOffset()
+      this.onCover = toCover
       this.onChange()
       return
     }
@@ -85,7 +92,7 @@ export class Paginator {
     const css = getComputedStyle(flow)
     this.geometry = [W, H, this.n, this.gap, flow.classList.contains('justify'), css.fontFamily, css.fontSize, css.lineHeight].join('|')
     this.pages = this.pagesOf(flow)
-    const page = end ? this.pages - 1 : target > 0 ? this.pageOfOffset(target) : 0
+    const page = end ? this.pages - 1 : toCover ? 0 : target > 0 || hasCover ? this.pageOfOffset(target) : 0
     this.go(page, false)
   }
 
@@ -139,6 +146,7 @@ export class Paginator {
     this.flow.classList.toggle('anim', animate && !reduce)
     this.flow.style.transform = `translateX(${this.translateFor(this.page)}px)`
     this.off = this.firstOffsetWhere((r) => this.pageOfRect(r) >= this.page)
+    this.onCover = this.page === 0 && this.pageOfOffset(0) > 0
     this.onChange()
   }
 
@@ -157,8 +165,12 @@ export class Paginator {
 
   /** Brings an offset on screen, if it is not there (reading aloud) */
   show(off: number) {
+    if (this.mode === 'pages') {
+      const page = this.pageOfOffset(off)
+      if (page !== this.page) this.go(page)
+      return
+    }
     if (this.isOnScreen(off)) return
-    if (this.mode === 'pages') return this.go(this.pageOfOffset(off))
     const rect = this.rectAt(off)
     if (rect) this.stage.scrollTop += rect.top - this.stage.getBoundingClientRect().top - 40
   }
@@ -173,6 +185,7 @@ export class Paginator {
   scrolled() {
     if (this.mode !== 'scroll') return
     this.off = this.firstVisibleOffset()
+    this.onCover = this.onCover && this.stage.scrollTop < 8
     this.onChange()
   }
 
@@ -190,14 +203,14 @@ export class Paginator {
     return Math.min(1, Math.max(0, (this.off - this.head) / body))
   }
 
-  /** Is this offset on the screen now? (bookmarks) */
+  /** Is this offset on the screen now? (bookmarks; the cover shares the one of the first page) */
   isOnScreen(off: number): boolean {
     if (this.mode === 'scroll') {
       const r = this.rectAt(off)
       const s = this.stage.getBoundingClientRect()
       return !!r && r.top >= s.top - 2 && r.top < s.bottom
     }
-    return this.pageOfOffset(off) === this.page
+    return this.pageOfOffset(off) === this.page || (this.onCover && off === this.off)
   }
 
   // ---- text offsets ----

@@ -214,6 +214,21 @@
   filter: brightness(0.8);
 }
 
+/* The book's cover, a page of its own before the first chapter (the right-hand one of a spread) */
+.flow .cover-page {
+  block-size: var(--page-h, 80vh);
+  display: grid;
+  place-items: center;
+  break-inside: avoid;
+  break-after: column;
+}
+.flow .cover-page img {
+  max-block-size: 100%;
+  min-block-size: 0;
+  margin: 0;
+  border-radius: 6px;
+}
+
 /* A chapter opens a third of the way down, as in a printed book */
 .chap {
   margin: 16% 0 1.8em;

@@ -1,5 +1,8 @@
 // Generated covers: a cloth colour and lettering colour, the same for a title every time.
-import type { Dir } from './types'
+import type { BookMeta, Dir } from './types'
+
+/** The address of a book's cover picture: a free book's is a file in public/, an added book's is in the book itself */
+export const coverUrl = ({ cover, source }: BookMeta) => (cover && source === 'seed' ? import.meta.env.BASE_URL + cover : cover)
 
 export const CLOTH: readonly [string, string][] = [
   ['#1f4a5c', '#f4ead9'],

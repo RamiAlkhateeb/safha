@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon'
 import { QuoteSheet } from '../components/QuoteSheet'
 import { duration, pageOf, percent } from '../domain/format'
 import { FACES, LINE_HEIGHTS, MARGINS, TEXT_SIZES, bookProgress, minutesLeft, paperFor } from '../domain/reading'
+import { coverUrl } from '../domain/cover'
 import { RATES, rateName } from '../domain/speech'
 import { around } from '../domain/places'
 import { dirOf, firstWords } from '../domain/text'
@@ -40,7 +41,10 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 function chapterHTML(book: Book, i: number): string {
   const c = book.chapters[i]
-  let html = `<div class="chap"><div>${esc(c.title)}</div></div>${c.html}`
+  // the cover is a page of its own before the first chapter, without letters, so no reader's marks move for it
+  const cover = i === 0 && coverUrl(book)
+  let html = cover ? `<div class="cover-page"><img src="${esc(cover)}" alt="${esc(`غلاف ${book.title}`)}"></div>` : ''
+  html += `<div class="chap"><div>${esc(c.title)}</div></div>${c.html}`
   if (i === book.chapters.length - 1) {
     html += book.sample
       ? sampleEnd(book.sample)
@@ -92,7 +96,7 @@ export default function ReaderPage() {
   const laidOut = useRef(0)
   const chRef = useRef(0)
   chRef.current = ch
-  const pending = useRef<{ off?: number; end?: boolean }>({})
+  const pending = useRef<{ off?: number; end?: boolean; cover?: boolean }>({})
   const lastSel = useRef<{ s: number; e: number; text: string } | null>(null)
   /** The highlights painted on the page, as a key (marksKey): when the store changes, the chapter is painted again */
   const painted = useRef('')
@@ -127,7 +131,8 @@ export default function ReaderPage() {
         : qch != null
           ? { ch: Number(qch) || 0, off: Number(params.get('off')) || 0 }
           : (saved ?? { ch: 0, off: 0 })
-      pending.current = { off: start.off }
+      // a book opened from its start opens on its cover
+      pending.current = { off: start.off, cover: !mark && qch == null && start.ch === 0 && start.off <= 0 }
       setCh(Math.min(Math.max(0, Math.floor(start.ch)), b.chapters.length - 1))
       setBook(b)
       prefsStore.update((p) => ({ ...p, last: b.id }))
@@ -205,9 +210,9 @@ export default function ReaderPage() {
     }
   }, [book])
 
-  const relayout = useCallback((opts: { off?: number; end?: boolean } = {}) => {
+  const relayout = useCallback((opts: { off?: number; end?: boolean; cover?: boolean } = {}) => {
     const s = settingsStore.get()
-    engine.current?.layout({ mode: s.mode, margin: MARGINS[s.margin], keep: opts.off, end: opts.end })
+    engine.current?.layout({ mode: s.mode, margin: MARGINS[s.margin], keep: opts.off, end: opts.end, cover: opts.cover })
   }, [])
 
   const relayoutSoon = useRef<() => void>(() => {})
@@ -218,7 +223,7 @@ export default function ReaderPage() {
   }
 
   const showChapter = useCallback(
-    (opts: { off?: number; end?: boolean } = {}) => {
+    (opts: { off?: number; end?: boolean; cover?: boolean } = {}) => {
       const e = engine.current
       if (!e || !book) return
       e.setContent(chapterHTML(book, chRef.current))
@@ -242,7 +247,7 @@ export default function ReaderPage() {
   // a highlight added, recoloured, removed or put back (Undo, or another tab) is painted at once, keeping the place
   const shownMarks = marksKey(highlights.filter((h) => h.book === book?.id && h.ch === ch))
   useEffect(() => {
-    if (engine.current && shownMarks !== painted.current) showChapter({ off: engine.current.off })
+    if (engine.current && shownMarks !== painted.current) showChapter({ off: engine.current.off, cover: engine.current.onCover })
   }, [shownMarks, showChapter])
 
   // a new size, face, spacing, margin or layout keeps the first letter of the page on screen
@@ -537,7 +542,7 @@ export default function ReaderPage() {
       onPointerCancel={onPointerCancel}
     >
       <div className="runhead" aria-hidden="true">
-        <span dir={dir}>{chapter?.title}</span>
+        <span dir={dir}>{e?.onCover ? '' : chapter?.title}</span>
       </div>
       <div className="stage" ref={stageRef} tabIndex={-1} aria-label={book ? `${book.title}، ${chapter?.title ?? ''}` : 'جارٍ فتح الكتاب'}>
         <div className={`flow${settings.justify ? ' justify' : ''}`} ref={flowRef} dir={dir} lang={book?.lang} />
