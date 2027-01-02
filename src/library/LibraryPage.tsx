@@ -11,9 +11,10 @@ import { Cover } from '../components/Cover'
 import { Feedback } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
+import { Passage } from '../components/Passage'
 import { QuoteSheet } from '../components/QuoteSheet'
 import { coverColors } from '../domain/cover'
-import { duration, pageOf, percent } from '../domain/format'
+import { duration, num, pageOf, percent } from '../domain/format'
 import { LOST, isLost } from '../domain/places'
 import { isFinished } from '../domain/reading'
 import { dirOf } from '../domain/text'
@@ -21,6 +22,7 @@ import type { BookMeta, Dir, Position } from '../domain/types'
 import { useAuth } from '../state/auth'
 import { dropFromCache } from '../state/books'
 import { deleteUpload, restoreUpload, retryUploads, useUploads } from '../state/library'
+import { Passages } from '../state/passages'
 import { useStore } from '../state/persisted'
 import { accountsEnabled } from '../state/supabase'
 import { offerUpdate, useUpdateReady } from '../state/pwa'
@@ -312,6 +314,13 @@ function Highlights({ books }: { books: BookMeta[] }) {
   const highlights = useStore(highlightsStore)
   const navigate = useNavigate()
   const [quote, setQuote] = useState<{ text: string; book: BookMeta } | null>(null)
+  // the PDFs these are in are open only while the list is shown
+  const [passages, setPassages] = useState<Passages | null>(null)
+  useEffect(() => {
+    const open = new Passages()
+    setPassages(open)
+    return () => open.close()
+  }, [])
   const shown = highlights.filter((h) => books.some((b) => b.id === h.book)).sort((a, b) => b.at - a.at)
   if (!shown.length) return <p className="empty">لا تمييزات بعد. حدّد نصًّا أثناء القراءة، ثم اختر لونًا.</p>
   return (
@@ -320,9 +329,13 @@ function Highlights({ books }: { books: BookMeta[] }) {
         const book = books.find((b) => b.id === h.book)!
         return (
           <article key={h.id} className="hl-card">
-            <p dir={dirOf(book.lang)} lang={book.lang}>
-              <mark className={h.c}>{h.text}</mark>
-            </p>
+            {h.boxes ? (
+              <p>{passages && <Passage h={h} draw={passages.draw} />}</p>
+            ) : (
+              <p dir={dirOf(book.lang)} lang={book.lang}>
+                <mark className={h.c}>{h.text}</mark>
+              </p>
+            )}
             {h.note && (
               <p className="hl-note" dir="auto">
                 {h.note}
@@ -331,17 +344,19 @@ function Highlights({ books }: { books: BookMeta[] }) {
             {isLost(h) && <p className="hl-lost">{LOST}</p>}
             <div className="hl-src">
               <span dir="auto">
-                {book.title} · {h.chTitle}
+                {book.title} · {h.boxes ? `صفحة ${num(h.ch + 1)}` : h.chTitle}
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  clearToast()
-                  setQuote({ text: h.text, book })
-                }}
-              >
-                شارك صورة
-              </button>
+              {h.text && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearToast()
+                    setQuote({ text: h.text, book })
+                  }}
+                >
+                  شارك صورة
+                </button>
+              )}
               <button type="button" onClick={() => navigate(`/read/${book.id}?h=${h.id}`)}>
                 افتح
               </button>

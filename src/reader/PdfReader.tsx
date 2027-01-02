@@ -1,23 +1,30 @@
 // The reader of a PDF: its own pages, one to a screen or two side by side on a wide one. Taps, swipes and keys turn them
 // as in ReaderPage, which opens this in its place. Two fingers, or the buttons in the bottom bar, make a page larger; it
-// then moves under the finger, and a tap on either side still turns it.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+// then moves under the finger, and a tap on either side still turns it. A long press selects words (usePdfSelection), to
+// highlight them: a highlight is a page and the boxes its words take on it.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { PdfBoxes } from '../components/PdfBoxes'
+import { QuoteSheet } from '../components/QuoteSheet'
 import { num, pageOf, percent } from '../domain/format'
 import { ZOOM_MAX, clampZoom, dotsWide, entryAt, fitPages, pdfProgress, spreadOf, type Size } from '../domain/pdf'
+import { inBoxes } from '../domain/pdfWords'
 import { paperFor } from '../domain/reading'
 import { dirOf } from '../domain/text'
-import type { Book, Dir } from '../domain/types'
-import { openPdf, pageSize, type PdfDoc } from '../import/pdf'
+import type { Book, Dir, Highlight, HighlightColor } from '../domain/types'
+import { drawPassage, openPdf, pageSize, type PdfDoc } from '../import/pdf'
 import { countReading } from '../state/goal'
 import { setUploadLang } from '../state/library'
 import { useStore } from '../state/persisted'
-import { bookmarksStore, newId, positionsStore, prefsStore, settingsStore } from '../state/reading'
+import { bookmarksStore, highlightsStore, newId, positionsStore, prefsStore, settingsStore } from '../state/reading'
 import { clearToast, toast, toastUndo } from '../state/toast'
 import { useMediaQuery } from '../state/useMediaQuery'
+import { HighlightSheet } from './HighlightSheet'
 import { PdfPages } from './pdfPages'
 import { PdfContentsSheet, PdfViewSheet } from './PdfSheets'
+import { SelectionBar, copyQuote } from './SelectionBar'
+import { pageUnder, usePdfSelection, type PdfSelection } from './usePdfSelection'
 import { usePaperColor } from './usePaperColor'
 
 /** What one press of a zoom button does */
@@ -25,7 +32,9 @@ const STEP = 1.4
 
 const density = () => window.devicePixelRatio || 1
 
-function PageView({ drawn, index, size }: { drawn: PdfPages; index: number; size: Size }) {
+type OpenSheet = null | { kind: 'contents' } | { kind: 'view' } | { kind: 'highlight'; id: string; writing?: boolean } | { kind: 'quote'; text: string }
+
+function PageView({ drawn, index, size, children }: { drawn: PdfPages; index: number; size: Size; children?: ReactNode }) {
   const holder = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
   const dots = dotsWide(size, density())
@@ -46,7 +55,42 @@ function PageView({ drawn, index, size }: { drawn: PdfPages; index: number; size
     <div className="pdf-page" role="img" aria-label={`صفحة ${num(index + 1)}`} data-page={index + 1} style={{ inlineSize: size.w, blockSize: size.h }}>
       <div ref={holder} />
       {failed && <p>تعذّر عرض هذه الصفحة.</p>}
+      {children}
     </div>
+  )
+}
+
+/** The highlights on a page, and the words selected on it with a handle at each end */
+function PageMarks({ marks, selection }: { marks: Highlight[]; selection: PdfSelection | null }) {
+  // the last one added is on top, as it is for a tap
+  const colours = marks.map((h) => <PdfBoxes key={h.id} boxes={h.boxes!} className={`${h.c}${h.note ? ' noted' : ''}`} />)
+  const at = (end: 'start' | 'end') => {
+    const { boxes, ends } = selection!
+    const [x, y, w, h] = end === 'start' ? boxes[0] : boxes[boxes.length - 1]
+    const right = ends[end === 'start' ? 0 : 1] === (end === 'start' ? 'rtl' : 'ltr')
+    return { insetInlineStart: `${(x + (right ? w : 0)) * 100}%`, insetBlockStart: `${(y + (end === 'start' ? 0 : h)) * 100}%` }
+  }
+  return (
+    <>
+      {marks.length > 0 && (
+        <>
+          {/* dark paper is a page turned over: under a highlight it is turned back, so its words are dark on the colour */}
+          <div className="pdf-flip" dir="ltr">
+            {colours}
+          </div>
+          <div className="pdf-marks" dir="ltr">
+            {colours}
+          </div>
+        </>
+      )}
+      {selection && (
+        <div className="pdf-sel" dir="ltr">
+          <PdfBoxes boxes={selection.boxes} className="on" />
+          <b className="pdf-handle" data-end="start" style={at('start')} />
+          <b className="pdf-handle" data-end="end" style={at('end')} />
+        </div>
+      )}
+    </>
   )
 }
 
@@ -56,10 +100,12 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
   const [params] = useSearchParams()
   const settings = useStore(settingsStore)
   const bookmarks = useStore(bookmarksStore)
+  const highlights = useStore(highlightsStore)
   const paper = paperFor(settings, useMediaQuery('(prefers-color-scheme: dark)'))
   const [dir, setDir] = useState<Dir>(dirOf(book.lang))
   const [page, setPage] = useState(() => {
-    const asked = params.get('ch')
+    // a highlight (?h=), a page (?ch=), or the saved place
+    const asked = highlightsStore.get().find((h) => h.book === book.id && h.id === params.get('h'))?.ch ?? params.get('ch')
     const start = asked != null ? Number(asked) || 0 : (positionsStore.get()[book.id]?.ch ?? 0)
     return Math.min(Math.max(0, Math.floor(start)), pages - 1)
   })
@@ -71,7 +117,7 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
   const [shown, setShown] = useState<{ indexes: number[]; sizes: Size[] } | null>(null)
   const [zoom, setZoom] = useState(1)
   const [chrome, setChrome] = useState(false)
-  const [sheet, setSheet] = useState<null | 'contents' | 'view'>(null)
+  const [sheet, setSheet] = useState<OpenSheet>(null)
   const stage = useRef<HTMLDivElement>(null)
   const spread = useRef<HTMLDivElement>(null)
   usePaperColor(stage, paper)
@@ -94,7 +140,8 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
       close()
     }
   }, [book])
-  const drawn = useMemo(() => doc && new PdfPages(doc), [doc])
+  const bookDir = dirOf(book.lang)
+  const drawn = useMemo(() => doc && new PdfPages(doc, bookDir), [doc, bookDir])
   useEffect(() => () => drawn?.keep([]), [drawn])
 
   useEffect(() => {
@@ -150,6 +197,8 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
     void (async () => {
       const fitted = fitPages(shown.sizes, box, zoom)
       await Promise.allSettled(shown.indexes.map((i, k) => drawn.draw(i, dotsWide(fitted[k], density()))))
+      // their words too, so they are there when a finger rests on one
+      if (alive) await Promise.allSettled(shown.indexes.map((i) => drawn.words(i)))
       for (const indexes of near) {
         if (!alive || !indexes.length) continue
         const sizes = await Promise.all(indexes.map((i) => pageSize(doc, i))).catch(() => null)
@@ -213,6 +262,26 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
     el.scrollTop = inner.offsetTop + a.fy * inner.offsetHeight - a.y
   }, [zoom])
 
+  // ---- selecting words, and what is done with them ----
+  const select = usePdfSelection(stage, drawn, () => {
+    drag.current = null
+    slide(0)
+    clearToast()
+    setChrome(false)
+  })
+  const { selection, drop: dropPress, clear: clearSelection, taking } = select
+  useEffect(() => clearSelection(), [onScreen, clearSelection])
+  const addHighlight = (c: HighlightColor, write = false) => {
+    if (!selection) return
+    const { page: ch, s, e, boxes, text } = selection
+    const id = newId('h')
+    highlightsStore.update((list) => [...list, { id, book: book.id, ch, chTitle: entryAt(toc, ch)?.title ?? '', s, e, boxes, text, c, at: Date.now() }])
+    clearSelection()
+    if (write) setSheet({ kind: 'highlight', id, writing: true })
+    else toast('تمّ التمييز · تجده في «التمييزات»')
+  }
+  const passage = useCallback((h: Highlight) => (doc ? drawPassage(doc, h.ch, h.boxes!, density()) : Promise.reject(new Error('not open'))), [doc])
+
   // ---- taps, swipes and two fingers ----
   const drag = useRef<{ x: number; y: number; dx: number; on: boolean; id: number } | null>(null)
   const swallowClick = useRef(false)
@@ -227,6 +296,7 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
       if (e.touches.length !== 2 || !spread.current) return
       e.preventDefault()
       drag.current = null
+      dropPress()
       slide(0)
       swallowClick.current = true
       const x = (e.touches[0].clientX + e.touches[1].clientX) / 2
@@ -236,6 +306,7 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
       pinch = { from: Math.max(1, apart(e.touches)), x, y, ratio: 1 }
     }
     const move = (e: TouchEvent) => {
+      if (taking()) e.preventDefault()
       if (!pinch || e.touches.length !== 2 || !spread.current) return
       e.preventDefault()
       const z = zoomRef.current
@@ -269,16 +340,18 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
       el.removeEventListener('touchcancel', end)
       el.removeEventListener('wheel', wheel)
     }
-  }, [zoomTo])
+  }, [zoomTo, taking, dropPress])
 
-  const inBars = (t: EventTarget) => !!(t as Element).closest?.('.chrome-top, .chrome-bot, .scrim')
+  const inBars = (t: EventTarget) => !!(t as Element).closest?.('.chrome-top, .chrome-bot, .selbar, .scrim')
   const onPointerDown = (e: PointerEvent) => {
     if (inBars(e.target) || !e.isPrimary) return
     swallowClick.current = false
+    if (select.down(e) || selection) return
     // a page made larger moves under the finger instead
     if (e.pointerType === 'touch' && zoom === 1) drag.current = { x: e.clientX, y: e.clientY, dx: 0, on: false, id: e.pointerId }
   }
   const onPointerMove = (e: PointerEvent) => {
+    if (select.move(e)) return
     const d = drag.current
     if (!d || e.pointerId !== d.id) return
     const dx = e.clientX - d.x
@@ -286,6 +359,7 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
     if (d.on) slide((d.dx = dx))
   }
   const onPointerUp = (e: PointerEvent) => {
+    if (select.up(e)) swallowClick.current = true
     const d = drag.current
     if (!d || e.pointerId !== d.id) return
     drag.current = null
@@ -296,6 +370,7 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
   }
   const onPointerCancel = () => {
     drag.current = null
+    dropPress()
     slide(0)
   }
   const onClick = (e: MouseEvent) => {
@@ -304,6 +379,10 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
       swallowClick.current = false
       return
     }
+    if (selection) return clearSelection()
+    const at = pageUnder(stage.current, e.clientX, e.clientY)
+    const mark = at && highlights.filter((h) => h.book === book.id && h.ch === at.page && inBoxes(h.boxes ?? [], at.x, at.y)).pop()
+    if (mark) return setSheet({ kind: 'highlight', id: mark.id })
     const x = e.clientX / window.innerWidth
     if (x >= 0.28 && x <= 0.72) return setChrome((c) => !c)
     if (chrome) return setChrome(false)
@@ -330,14 +409,15 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
       else if (e.key === '-') zoomTo(zoomRef.current / STEP)
       else if (e.key === '0') zoomTo(1)
       else if (e.key === 'Escape') {
-        if (chrome) setChrome(false)
+        if (selection) clearSelection()
+        else if (chrome) setChrome(false)
         else leave()
       } else return
       e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sheet, chrome, dir, turn, leave, zoomTo])
+  }, [sheet, chrome, dir, turn, leave, zoomTo, selection, clearSelection])
 
   const here = bookmarks.find((m) => m.book === book.id && onScreen.includes(m.ch))
   const toggleBookmark = () => {
@@ -358,7 +438,7 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
 
   if (failed) throw failed.error
   const pageText = pageOf(page + 1, pages)
-  const bars = chrome && sheet !== 'view'
+  const bars = chrome && sheet?.kind !== 'view'
   const fitted = shown && box ? fitPages(shown.sizes, box, zoom) : null
   return (
     <div
@@ -369,10 +449,18 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
+      // the menu of a long press would come over the words being taken
+      onContextMenu={(e) => selection && !inBars(e.target) && e.preventDefault()}
     >
       <div className="pdf-stage" ref={stage} dir="ltr" tabIndex={-1} aria-label={shown ? `${book.title}، ${pageText}` : 'جارٍ فتح الكتاب'}>
         <div className="pdf-spread" ref={spread} dir={dir}>
-          {drawn && fitted && shown?.indexes.map((i, k) => <PageView key={i} drawn={drawn} index={i} size={fitted[k]} />)}
+          {drawn &&
+            fitted &&
+            shown?.indexes.map((i, k) => (
+              <PageView key={i} drawn={drawn} index={i} size={fitted[k]}>
+                <PageMarks marks={highlights.filter((h) => h.book === book.id && h.ch === i && h.boxes)} selection={selection?.page === i ? selection : null} />
+              </PageView>
+            ))}
         </div>
       </div>
       {here && <div className="ribbon" aria-hidden="true" />}
@@ -388,10 +476,10 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
         <div className="chrome-title" dir="auto">
           {book.title}
         </div>
-        <button type="button" className="icon-btn" onClick={() => setSheet('contents')} aria-label="المحتويات والعلامات">
+        <button type="button" className="icon-btn" onClick={() => setSheet({ kind: 'contents' })} aria-label="المحتويات والعلامات والتمييزات">
           <Icon name="list" />
         </button>
-        <button type="button" className="icon-btn" onClick={() => setSheet('view')} aria-label="عرض الصفحات">
+        <button type="button" className="icon-btn" onClick={() => setSheet({ kind: 'view' })} aria-label="عرض الصفحات">
           <Icon name="paper" />
         </button>
         <button type="button" className="icon-btn" onClick={toggleBookmark} aria-pressed={!!here} aria-label="علامة على هذه الصفحة">
@@ -417,10 +505,20 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
         </div>
       </div>
 
-      {sheet === 'contents' && (
+      {selection && (
+        <SelectionBar
+          onColor={(c) => addHighlight(c)}
+          onNote={() => addHighlight('y', true)}
+          onShare={selection.text ? () => (clearSelection(), setSheet({ kind: 'quote', text: selection.text })) : undefined}
+          onCopy={selection.text ? () => void copyQuote(selection.text, book.title).then(clearSelection) : undefined}
+        />
+      )}
+
+      {sheet?.kind === 'contents' && (
         <PdfContentsSheet
           book={{ ...book, lang: dir === 'rtl' ? 'ar' : 'en' }}
           page={last}
+          draw={passage}
           onGo={(to) => {
             setSheet(null)
             setChrome(false)
@@ -429,7 +527,11 @@ export default function PdfReader({ book, leave }: { book: Book; leave: () => vo
           onClose={() => setSheet(null)}
         />
       )}
-      {sheet === 'view' && <PdfViewSheet dir={dir} onDir={changeDir} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'view' && <PdfViewSheet dir={dir} onDir={changeDir} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'highlight' && (
+        <HighlightSheet id={sheet.id} dir={dir} draw={passage} writing={sheet.writing} onShare={(text) => setSheet({ kind: 'quote', text })} onDone={() => setSheet(null)} />
+      )}
+      {sheet?.kind === 'quote' && <QuoteSheet text={sheet.text} book={book} onClose={() => setSheet(null)} />}
     </div>
   )
 }

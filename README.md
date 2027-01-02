@@ -35,7 +35,7 @@ A file you added before opens the book it made, not a second copy.
   ```
   ````
 
-- **PDF**: shown by its own pages, as they are (PDF.js), because the text inside Arabic PDFs often comes out in the wrong order, and scanned books have none. Two fingers or the bar's buttons make a page larger; the paper colour tints or darkens it; the file's contents list, a page number and bookmarks lead to a page; a wide screen shows two. The direction follows the text of the first pages (Arabic for a scan) and can be changed. The text's size and face, highlights, notes, quotes and reading aloud are for EPUB and Markdown books only. Files with a password are refused.
+- **PDF**: shown by its own pages, as they are (PDF.js), because the text inside Arabic PDFs often comes out in the wrong order, and scanned books have none. Two fingers or the bar's buttons make a page larger; the paper colour tints or darkens it; the file's contents list, a page number and bookmarks lead to a page; a wide screen shows two. The direction follows the text of the first pages (Arabic for a scan) and can be changed. A long press on a word (or a drag with a mouse) selects words to highlight in a colour, with a note, unless the page is a scan; the lists show each highlight as a picture of its place on the page. Copying and sharing a quote are offered when the file names its letters right, as some Arabic files do not. The text's size and face and reading aloud are for EPUB and Markdown books only. Files with a password are refused.
 
 ## The free books
 
@@ -56,7 +56,7 @@ npm run dev
 | `npm run dev` | dev server |
 | `npm run build` | type-check (`tsc -b`) and production build |
 | `npm run lint` | oxlint |
-| `npm test` | vitest: Arabic number formatting, reading rules, the PDF reader's rules, how highlights follow an edited book, the Markdown and EPUB importers, the seed books |
+| `npm test` | vitest: Arabic number formatting, reading rules, the PDF reader's rules, finding the words on a PDF's page, how highlights follow an edited book, the Markdown and EPUB importers, the seed books |
 | `npm run test:e2e` | Playwright smoke tests against a production build under `/safha/` (`npx playwright install chromium` first) |
 
 `node scripts/icons.mjs` redraws the home-screen icons in `public/` and the logo in the library from `design/logo.jpg`, and `node scripts/share.mjs` the picture shown for a link to a sample.

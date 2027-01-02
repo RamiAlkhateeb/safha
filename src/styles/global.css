@@ -803,6 +803,54 @@ a.btn {
   font: 15px/1.7 var(--ui);
   white-space: pre-line;
 }
+/* ---------- a highlight in a PDF: a picture of its place on the page (Passage) ---------- */
+.passage {
+  display: block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.passage canvas {
+  display: block;
+  max-inline-size: 100%;
+}
+.passage.waiting {
+  inline-size: 60%;
+  block-size: 36px;
+  background: var(--chip);
+}
+.passage-failed {
+  font: 14px/2.4 var(--ui);
+}
+.pdf-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.pdf-marks i {
+  position: absolute;
+  border-radius: 2px;
+}
+.pdf-marks .y {
+  background: var(--hl-y);
+}
+.pdf-marks .g {
+  background: var(--hl-g);
+}
+.pdf-marks .b {
+  background: var(--hl-b);
+}
+.pdf-marks .p {
+  background: var(--hl-p);
+}
+/* one with a note */
+.pdf-marks .noted {
+  border-block-end: 2px dotted var(--on-hl);
+}
 .hl-card .hl-lost {
   font: 13px/1.6 var(--ui);
   color: var(--muted);

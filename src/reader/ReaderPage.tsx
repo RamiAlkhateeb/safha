@@ -24,6 +24,7 @@ import { Paginator } from './engine'
 import { followEdits } from './follow'
 import { HighlightSheet } from './HighlightSheet'
 import { BookPages } from './pages'
+import { SelectionBar, copyQuote } from './SelectionBar'
 import { canSpeak, useSpeech } from './useSpeech'
 import { TextSheet } from './TextSheet'
 import { usePaperColor } from './usePaperColor'
@@ -32,13 +33,6 @@ import { usePaperColor } from './usePaperColor'
 const PdfReader = lazy(() => import('./PdfReader'))
 
 type OpenSheet = null | { kind: 'text' } | { kind: 'contents'; tab: ContentsTab } | { kind: 'highlight'; id: string; writing?: boolean } | { kind: 'quote'; text: string }
-
-const COLORS: { c: HighlightColor; label: string }[] = [
-  { c: 'y', label: 'تمييز بالأصفر' },
-  { c: 'g', label: 'تمييز بالأخضر' },
-  { c: 'b', label: 'تمييز بالأزرق' },
-  { c: 'p', label: 'تمييز بالوردي' },
-]
 
 const marksKey = (marks: Highlight[]) => marks.map((h) => `${h.id}:${h.c}:${h.s}:${h.e}:${h.note ? 1 : 0}`).join()
 
@@ -461,12 +455,7 @@ export default function ReaderPage() {
   const copy = async () => {
     const s = currentSelection()
     if (!s || !book) return
-    try {
-      await navigator.clipboard.writeText(`«${s.text}» — ${book.title}`)
-      toast('نُسخ النص مع اسم الكتاب')
-    } catch {
-      toast('النسخ غير مسموح هنا')
-    }
+    await copyQuote(s.text, book.title)
     getSelection()?.removeAllRanges()
     setSelecting(false)
   }
@@ -640,23 +629,7 @@ export default function ReaderPage() {
         </div>
       )}
 
-      {selecting && (
-        <div className="selbar" role="toolbar" aria-label="النص المحدّد" onPointerDown={(ev) => ev.preventDefault()}>
-          {COLORS.map(({ c, label }) => (
-            <button key={c} type="button" className={`dot ${c}`} aria-label={label} onClick={() => addHighlight(c)} />
-          ))}
-          <span className="grow" />
-          <button type="button" className="sel-btn" onClick={() => addHighlight('y', true)} aria-label="اكتب ملاحظة" title="اكتب ملاحظة">
-            <Icon name="note" size={20} />
-          </button>
-          <button type="button" className="sel-btn" onClick={shareQuote} aria-label="شارك صورة" title="شارك صورة">
-            <Icon name="picture" size={20} />
-          </button>
-          <button type="button" className="sel-btn" onClick={copy} aria-label="نسخ" title="نسخ">
-            <Icon name="copy" size={20} />
-          </button>
-        </div>
-      )}
+      {selecting && <SelectionBar onColor={(c) => addHighlight(c)} onNote={() => addHighlight('y', true)} onShare={shareQuote} onCopy={copy} />}
 
       {book && sheet?.kind === 'text' && <TextSheet dir={dir} onClose={() => setSheet(null)} />}
       {book && sheet?.kind === 'contents' && (

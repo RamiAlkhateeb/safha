@@ -73,6 +73,9 @@ export interface Position {
 
 export type HighlightColor = 'y' | 'g' | 'b' | 'p'
 
+/** A place on a PDF's page: left, top, width and height, as fractions of the page's size */
+export type PdfBox = [x: number, y: number, w: number, h: number]
+
 export interface Highlight {
   id: string
   book: string
@@ -81,9 +84,12 @@ export interface Highlight {
   /** Start and end as character offsets in the chapter's text */
   s: number
   e: number
+  /** What it says; nothing in a PDF that does not name its letters right */
   text: string
   /** The letters before and after it, to find it again when the book is edited (places.ts) */
   near?: [string, string]
+  /** In a PDF, where it is on the page `ch`, a box to each line; `s` and `e` then count the page's words */
+  boxes?: PdfBox[]
   c: HighlightColor
   /** What the reader wrote about it */
   note?: string
