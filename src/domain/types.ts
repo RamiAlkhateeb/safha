@@ -80,6 +80,8 @@ export interface Highlight {
   s: number
   e: number
   text: string
+  /** The letters before and after it, to find it again when the book is edited (places.ts) */
+  near?: [string, string]
   c: HighlightColor
   /** What the reader wrote about it */
   note?: string

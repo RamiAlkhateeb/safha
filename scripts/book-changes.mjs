@@ -1,12 +1,12 @@
 // What an edit does to a free book that readers already have: node scripts/book-changes.mjs <id> [the published version, origin/main]
-// A reader's place, bookmarks and highlights are saved as a chapter's number and a count of letters from its start, its
-// title included (CLAUDE.md). So text added or taken away moves every mark after it in that chapter onto other words,
-// and a chapter put in, taken out or moved does it to every chapter after it. The words kept in the list of highlights
-// do not change. This says which marks that is. Exits 1 when the book is not in both versions.
+// Readers' highlights, bookmarks and places follow their words to where they are now (src/domain/places.ts). Only words
+// that are gone can't be followed: a highlight on them stays in the lists, and is no longer on the page. This tries
+// every few words of the published text by the app's own rule, and says which those are.
+// Exits 1 when the book is not in both versions.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
-import { READY_LIBRARIES, SEEDS, document, parseMarkdown } from './book-app.mjs'
+import { READY_LIBRARIES, SEEDS, around, document, finder, followHighlight, isLost, parseMarkdown } from './book-app.mjs'
 
 // Node says at every run that reading TypeScript is new
 process.removeAllListeners('warning')
@@ -62,56 +62,53 @@ const read = (source) =>
 const was = read(before)
 const now = read(readFileSync(file, 'utf8'))
 
-/** The chapter that now has the text of an old one: the same text or title, else the one still in its place */
-const lasting = was.map((c, i) => {
-  if (now[i]?.text === c.text) return i
-  for (const key of ['text', 'title']) {
-    if (now[i]?.[key] === c[key]) return i
-    const at = now.findIndex((n) => n[key] === c[key])
-    if (at >= 0) return at
-  }
-  const taken = now[i] && was.some((o) => o !== c && (o.text === now[i].text || o.title === now[i].title))
-  return now[i] && !taken ? i : -1
-})
+const titles = now.map((c) => c.title)
+const book = finder({ titles, text: (ch) => now[ch].text })
+const letters = (text) => text.replace(/[^\p{L}\p{N}]/gu, '')
+const short = (text) => (text.length > 90 ? `${text.slice(0, 50)} … ${text.slice(-30)}` : text)
 
-let broken = 0
-let moved = false
-for (const [i, c] of was.entries()) {
-  const at = lasting[i]
-  const name = `${i + 1}. «${c.title}»`
-  if (at !== i) {
-    moved = true
-    broken++
-    say(at < 0 ? `MARKS    ${name} is gone: marks in it land in the chapter that took its place` : `MARKS    ${name} is now chapter ${at + 1}: every place, bookmark and highlight in it lands in another chapter`)
+let gone = 0
+let tried = 0
+const taken = new Set()
+for (const [ch, { title, html, text }] of was.entries()) {
+  const at = book.home({ ch, chTitle: title })
+  const same = now[at]?.text === text
+  const name = `${ch + 1}. «${title}»`
+  const here = titles.includes(title) || (now[at] && !was.some((c) => c.title === titles[at]))
+  if (here) taken.add(at)
+  if (same && at === ch) {
+    if (now[at].html !== html) say(`form     ${name}: only its form or pictures changed`)
     continue
   }
-  const n = now[at]
-  if (n.text === c.text) {
-    if (n.html !== c.html) say(`safe     ${name}: only its form or pictures changed, its letters are the same`)
-    continue
+  // eight words at a time, as a reader would mark them
+  const lost = []
+  let corrected = 0
+  for (const m of text.slice(title.length).matchAll(/(?:\S+\s*){1,8}/g)) {
+    const s = title.length + m.index
+    const words = m[0].trim()
+    if (!letters(words)) continue
+    tried++
+    const h = followHighlight({ ch, chTitle: title, s, e: s + words.length, text: words, near: around(text, s, s + words.length) }, book)
+    if (!isLost(h)) {
+      if (letters(now[h.ch].text.slice(h.s, h.e)) !== letters(words)) corrected++
+      continue
+    }
+    const last = lost.at(-1)
+    if (last && !letters(text.slice(last.e, s))) last.e = s + words.length
+    else lost.push({ s, e: s + words.length })
+    gone++
   }
-  let start = 0
-  while (start < c.text.length && c.text[start] === n.text[start]) start++
-  let end = 0
-  while (end < Math.min(c.text.length, n.text.length) - start && c.text.at(-1 - end) === n.text.at(-1 - end)) end++
-  const by = n.text.length - c.text.length
-  const part = (letters) => `${Math.round((letters / c.text.length) * 100)}%`
-  const touched = c.text.length - end - start
-  if (!touched && !end) say(`safe     ${name}: text added at its end`)
-  else if (by === 0 || end === 0) {
-    say(`near     ${name}: from ${part(start)} to ${part(start + touched)} of it. Marks there may be off; those before${end ? ' and after' : ''} stay right`)
-    broken++
-  } else {
-    broken++
-    say(`MARKS    ${name}: changed from ${part(start)} on. Highlights after that (${part(c.text.length - start)} of the chapter) move ${Math.abs(by)} letters, onto other words${start < c.title.length ? '. Its title changed, so that is all of them' : ''}`)
-  }
+  const by = here ? now[at].text.length - text.length : 0
+  const moved = !here ? ' is gone' : `${titles[at] === title ? '' : `, now «${titles[at]}»`}${at === ch ? '' : `, now chapter ${at + 1}`}`
+  say(`text     ${name}${moved}${same || !here ? '' : `: ${by > 0 ? '+' : ''}${by} letters${corrected ? `, ${corrected} passages corrected` : ''}`}`)
+  for (const { s, e } of lost) console.log(`  GONE   ${short(text.slice(s, e).replace(/\s+/g, ' '))}`)
 }
-for (const [i, n] of now.entries()) if (!lasting.includes(i)) say(`new      ${i + 1}. «${n.title}»`)
+for (const [i, title] of titles.entries()) if (!taken.has(i)) say(`new      ${i + 1}. «${title}»`)
 
 console.log(
   !changes
     ? '\nNothing changed'
-    : broken
-      ? `\nReaders' marks: affected in ${broken} of ${was.length} chapters. Tell the owner before they decide${moved && now.length > was.length ? '. Adding chapters at the end instead keeps every mark' : ''}`
-      : "\nReaders' marks: all stay right",
+    : gone
+      ? `\nReaders' marks: highlights on the words marked GONE (${gone} of ${tried} passages tried) stay in the lists but leave the page. All others follow their words. Tell the owner before they decide`
+      : "\nReaders' marks: all follow their words",
 )

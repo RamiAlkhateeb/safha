@@ -9,6 +9,7 @@ import { QuoteSheet } from '../components/QuoteSheet'
 import { duration, pageOf, percent } from '../domain/format'
 import { FACES, LINE_HEIGHTS, MARGINS, TEXT_SIZES, bookProgress, minutesLeft, paperFor } from '../domain/reading'
 import { RATES, rateName } from '../domain/speech'
+import { around } from '../domain/places'
 import { dirOf, firstWords } from '../domain/text'
 import type { Book, Highlight, HighlightColor, Sample } from '../domain/types'
 import { loadBook } from '../state/books'
@@ -19,6 +20,7 @@ import { clearToast, toast, toastAction, toastUndo } from '../state/toast'
 import { useMediaQuery } from '../state/useMediaQuery'
 import { ContentsSheet, type ContentsTab } from './ContentsSheet'
 import { Paginator } from './engine'
+import { followEdits } from './follow'
 import { HighlightSheet } from './HighlightSheet'
 import { BookPages } from './pages'
 import { canSpeak, useSpeech } from './useSpeech'
@@ -108,7 +110,7 @@ export default function ReaderPage() {
     else void navigate(-1)
   }, [visit, navigate])
 
-  // ---- open the book at its saved place (or at ?ch=&off= from a highlight) ----
+  // ---- open the book at its saved place (or at a highlight, ?h=, or at ?ch=&off=) ----
   useEffect(() => {
     let alive = true
     setBook(undefined)
@@ -118,9 +120,15 @@ export default function ReaderPage() {
       if (!alive) return
       if (!b) return setBook(null)
       if (b.pdf) return setPdf(b)
+      followEdits(b, (i) => chapterHTML(b, i))
       const saved = positionsStore.get()[b.id]
       const qch = params.get('ch')
-      const start = qch != null ? { ch: Number(qch) || 0, off: Number(params.get('off')) || 0 } : saved ?? { ch: 0, off: 0 }
+      const mark = highlightsStore.get().find((h) => h.book === b.id && h.id === params.get('h'))
+      const start = mark
+        ? { ch: mark.ch, off: mark.s }
+        : qch != null
+          ? { ch: Number(qch) || 0, off: Number(params.get('off')) || 0 }
+          : (saved ?? { ch: 0, off: 0 })
       pending.current = { off: start.off }
       setCh(Math.min(Math.max(0, Math.floor(start.ch)), b.chapters.length - 1))
       setBook(b)
@@ -426,10 +434,11 @@ export default function ReaderPage() {
   const addHighlight = (c: HighlightColor, write = false) => {
     const s = currentSelection()
     if (!s || !book) return
+    const near = around(engine.current?.flow.textContent ?? '', s.s, s.e)
     const id = newId('h')
     highlightsStore.update((list) => [
       ...list,
-      { id, book: book.id, ch, chTitle: book.chapters[ch].title, s: s.s, e: s.e, text: s.text, c, at: Date.now() },
+      { id, book: book.id, ch, chTitle: book.chapters[ch].title, s: s.s, e: s.e, text: s.text, near, c, at: Date.now() },
     ])
     getSelection()?.removeAllRanges()
     lastSel.current = null

@@ -3,6 +3,7 @@ import { BuyLink } from '../components/BuyLink'
 import { Sheet } from '../components/Sheet'
 import { duration } from '../domain/format'
 import { WPM } from '../domain/reading'
+import { isLost } from '../domain/places'
 import { dirOf } from '../domain/text'
 import type { Book } from '../domain/types'
 import { useStore } from '../state/persisted'
@@ -89,7 +90,7 @@ export function ContentsSheet({
                     <mark className={h.c}>{h.text}</mark>
                     {h.note && <span className="toc-note" dir="auto">{h.note}</span>}
                   </span>
-                  <span className="toc-meta">{h.chTitle}</span>
+                  <span className="toc-meta">{isLost(h) ? 'لم تعد في الكتاب' : h.chTitle}</span>
                 </button>
               </li>
             ))

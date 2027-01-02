@@ -37,6 +37,23 @@ export function mergeItems<T>(
   return out
 }
 
+/** Where a highlight or bookmark is: the app moves it when the book is edited (places.ts), which is not the reader changing it */
+const PLACE = ['ch', 'chTitle', 's', 'e', 'near', 'off']
+
+/**
+ * Highlights and bookmarks. What the reader did decides which is kept, so one deleted elsewhere does not come back as
+ * the app moved it here. A move made here is then put on it: the text on this device is the one it fits
+ */
+export function mergeMarks<T extends object>(base: Items<T>, local: Items<T>, remote: Items<T>): Items<T> {
+  const part = (x: T, place: boolean) => Object.fromEntries(Object.entries(x).filter(([k]) => PLACE.includes(k) === place))
+  const out = mergeItems(base, local, remote, (a, b) => same(part(a, false), part(b, false)))
+  for (const id of Object.keys(out)) {
+    const mine = local[id] && part(local[id], true)
+    if (mine && !(base[id] && same(mine, part(base[id], true)))) out[id] = { ...out[id], ...mine }
+  }
+  return out
+}
+
 /** A place counts as changed when the reader moved: only opening a book must not win over reading on elsewhere */
 export const mergePositions = (base: Items<Position>, local: Items<Position>, remote: Items<Position>) =>
   mergeItems(base, local, remote, (a, b) => a.ch === b.ch && a.off === b.off, (l, r) => (r.at > l.at ? r : l))

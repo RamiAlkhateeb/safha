@@ -13,6 +13,7 @@ import { Logo } from '../components/Logo'
 import { QuoteSheet } from '../components/QuoteSheet'
 import { coverColors } from '../domain/cover'
 import { duration, pageOf, percent } from '../domain/format'
+import { LOST, isLost } from '../domain/places'
 import { isFinished } from '../domain/reading'
 import { dirOf } from '../domain/text'
 import type { BookMeta, Dir, Position } from '../domain/types'
@@ -325,6 +326,7 @@ function Highlights({ books }: { books: BookMeta[] }) {
                 {h.note}
               </p>
             )}
+            {isLost(h) && <p className="hl-lost">{LOST}</p>}
             <div className="hl-src">
               <span dir="auto">
                 {book.title} · {h.chTitle}
@@ -338,7 +340,7 @@ function Highlights({ books }: { books: BookMeta[] }) {
               >
                 شارك صورة
               </button>
-              <button type="button" onClick={() => navigate(`/read/${book.id}?ch=${h.ch}&off=${h.s}`)}>
+              <button type="button" onClick={() => navigate(`/read/${book.id}?h=${h.id}`)}>
                 افتح
               </button>
             </div>

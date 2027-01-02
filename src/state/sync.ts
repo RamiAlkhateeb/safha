@@ -6,7 +6,7 @@
 import { useSyncExternalStore } from 'react'
 import { NO_LOG, parseLog, type ReadingLog } from '../domain/goal'
 import { parseLibraries, type Library } from '../domain/libraries'
-import { isAdded, mergeItems, mergePositions, mergeReading, same, type Items } from '../domain/sync'
+import { isAdded, mergeItems, mergeMarks, mergePositions, mergeReading, same, type Items } from '../domain/sync'
 import type { Bookmark, Highlight, Position } from '../domain/types'
 import { getAuth, onAuth } from './auth'
 import { readingLogStore } from './goal'
@@ -40,7 +40,7 @@ function marks<T extends Highlight | Bookmark>(store: Store<T[]>): Kind {
     store: store as unknown as Store<never>,
     read,
     take(base, remote, fresh) {
-      const merged = mergeItems(items<T>(base), fresh ? {} : read(), items<T>(remote))
+      const merged = mergeMarks(items<T>(base), fresh ? {} : read(), items<T>(remote))
       store.update((list) => {
         const order = list.filter((x) => here(x) || merged[x.id]).map((x) => (here(x) ? x : merged[x.id]))
         return [...order, ...Object.values(merged).filter((x) => !order.some((o) => o.id === x.id))]

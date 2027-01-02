@@ -12,7 +12,7 @@ No account is needed: books you add, your place in each book, your highlights an
 - **Reader**: real pages (CSS columns), turned by a tap on the page edge, a swipe, or the arrow keys, the Arabic way (the next page is to the left). Two pages side by side on a wide screen. A scroll mode is in the text settings.
 - **Text settings**: a short sheet that keeps the page in view and changes it as you tap: size, three Arabic typefaces (Noto Naskh, Amiri, IBM Plex Sans Arabic), paper colour (white, ivory, grey, black). Line spacing, margins, page turns or scrolling and justification are under "المزيد", or a drag up on the sheet.
 - **Your place**: saved as a character offset in the chapter, not a page number, so it holds when you change the size or turn the phone.
-- **Highlights and bookmarks**: select text to highlight it in one of four colours or copy it; the ribbon marks a page. Both are listed in the contents sheet. Removing a highlight, a bookmark or a book can be undone from the message that follows; deleting a book asks first.
+- **Highlights and bookmarks**: select text to highlight it in one of four colours or copy it; the ribbon marks a page. Both are listed in the contents sheet. Removing a highlight, a bookmark or a book can be undone from the message that follows; deleting a book asks first. When a free book is edited, they stay on their words.
 - **Notes and quotes**: write a note on selected text or on a highlight; it shows with it in the lists. Any selected text or highlight can be shared or saved as a picture in the colours of the book's cover.
 - **Reading goal**: minutes a day, set in the library once something has been read, with the last seven days and the days in a row it was reached.
 - **Listening**: "استمع" in the reader's bar reads the book aloud from the page on screen with the device's own voice, marks the sentence, turns the pages and goes on into the next chapter. It needs a voice for the book's language on the device, and stops when the screen is locked.
@@ -56,7 +56,7 @@ npm run dev
 | `npm run dev` | dev server |
 | `npm run build` | type-check (`tsc -b`) and production build |
 | `npm run lint` | oxlint |
-| `npm test` | vitest: Arabic number formatting, reading rules, the PDF reader's rules, the Markdown and EPUB importers, the seed books |
+| `npm test` | vitest: Arabic number formatting, reading rules, the PDF reader's rules, how highlights follow an edited book, the Markdown and EPUB importers, the seed books |
 | `npm run test:e2e` | Playwright smoke tests against a production build under `/safha/` (`npx playwright install chromium` first) |
 
 `node scripts/icons.mjs` redraws the home-screen icons in `public/` and the logo in the library from `design/logo.jpg`, and `node scripts/share.mjs` the picture shown for a link to a sample.

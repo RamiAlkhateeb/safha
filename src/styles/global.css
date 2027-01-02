@@ -803,6 +803,10 @@ a.btn {
   font: 15px/1.7 var(--ui);
   white-space: pre-line;
 }
+.hl-card .hl-lost {
+  font: 13px/1.6 var(--ui);
+  color: var(--muted);
+}
 .hl-src span {
   flex: 1;
 }
