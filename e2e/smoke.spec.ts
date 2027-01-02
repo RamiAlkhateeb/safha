@@ -353,9 +353,10 @@ test('the circles keep to their corner, and a finger can hit each delete button 
         // the middle of what a finger can hit: a little out from the icon, away from the name
         const [x, y] = [(bin.left + bin.right) / 2 - 2, (bin.top + bin.bottom) / 2 + 1.25]
         const ltr = (card.querySelector('.cover') as HTMLElement).dir === 'ltr'
-        const words = box('.cover-title')
+        // a cover that is a picture has its title inside it, drawn clear of this corner
+        const words = card.querySelector('.cover-title')?.getBoundingClientRect()
         const [cx, cy] = [(ring.left + ring.right) / 2, (ring.top + ring.bottom) / 2]
-        const gap = Math.hypot(Math.max(0, words.left - cx, cx - words.right), Math.max(0, words.top - cy, cy - words.bottom)) - ring.width / 2
+        const gap = !words ? 0 : Math.hypot(Math.max(0, words.left - cx, cx - words.right), Math.max(0, words.top - cy, cy - words.bottom)) - ring.width / 2
         return {
           row: Math.round(cover.top + scrollY),
           top: Math.round(bin.top + scrollY),

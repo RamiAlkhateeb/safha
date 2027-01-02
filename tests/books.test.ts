@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SEEDS, loadSeedText } from '../src/books/catalog'
 import { isRTL } from '../src/domain/text'
@@ -65,5 +66,18 @@ describe('adding a file', () => {
     expect(book.source).toBe('upload')
     expect(book.title).toBe('كتاب صغير')
     expect(book.chapters).toHaveLength(1)
+  })
+})
+
+describe('the covers that are pictures', () => {
+  it.each(SEEDS.filter((b) => b.cover).map((b) => [b.id, b.cover!] as const))('%s: the file is there', (_, cover) => {
+    expect(readFileSync(`public/${cover}`).subarray(8, 12).toString()).toBe('WEBP')
+  })
+})
+
+describe('the books to take away', () => {
+  it.each(SEEDS.filter((b) => b.download).map((b) => [b.id, b.sample] as const))('%s: a PDF is there, and nothing of it is sold', (id, sample) => {
+    expect(sample).toBeUndefined()
+    expect(readFileSync(`public/books/${id}.pdf`).subarray(0, 5).toString()).toBe('%PDF-')
   })
 })

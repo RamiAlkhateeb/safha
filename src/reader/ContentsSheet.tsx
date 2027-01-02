@@ -1,5 +1,6 @@
 // Contents, bookmarks and highlights of the open book, one tab each.
 import { BuyLink } from '../components/BuyLink'
+import { DownloadLink } from '../components/DownloadLink'
 import { Sheet } from '../components/Sheet'
 import { duration } from '../domain/format'
 import { WPM } from '../domain/reading'
@@ -99,6 +100,7 @@ export function ContentsSheet({
           ))}
       </ul>
       {tab === 'toc' && book.sample && <BuyLink sample={book.sample} className="go solid" />}
+      {tab === 'toc' && book.download && <DownloadLink book={book} className="go solid" />}
     </Sheet>
   )
 }

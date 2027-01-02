@@ -314,7 +314,7 @@
 .endnote.sample {
   font-size: 15px;
   line-height: 1.7;
-  padding-block-start: min(20%, 80px);
+  padding-block-start: min(20%, 80px, max(16px, 20vh - 104px));
 }
 .endnote.sample ul {
   list-style: none;
@@ -322,11 +322,11 @@
   padding: 0;
 }
 .endnote.sample li {
-  padding-block: 8px;
+  padding-block: min(8px, 0.7vh);
   border-block-end: 1px solid var(--rl);
   color: var(--tx);
 }
-.endnote.sample .go {
+.endnote .go {
   max-inline-size: 420px;
 }
 /* A hidden copy of the page, where the engine lays out other chapters to count the book's pages */

@@ -2,9 +2,10 @@
 // (format in src/import/markdown.ts). To add a book: write <id>.md and add a line here. Only data here: the build reads
 // this list too (vite.config.ts), to give every book an address of its own.
 //
-// Two kinds:
+// Three kinds:
 // - A sample (`sample`): the first chapters of a book that is sold. This repository is public, so ONLY the free chapters
 //   may ever be in it: never the text of the others.
+// - Whole books of our own, free to read and to take away (`download`): the PDF is public/books/<id>.pdf.
 // - Public-domain Arabic classics. For now each file holds selections, typed for development (`excerpt: true`): replace
 //   them with full texts checked against a reliable edition (Wikisource, or a public-domain printed edition) before a
 //   public launch.
@@ -29,6 +30,106 @@ export const SEEDS: readonly BookMeta[] = [
         'الفصل الرابع: قراءة الشركة، أساسيات التقييم',
         'الفصل الخامس: التقاعد والحسابات ذات المزايا الضريبية',
         'الفصل السادس: بناء خطتك الاستثمارية',
+      ],
+      shop: SHOP,
+    },
+  },
+  // zubda's short books: simple introductions written by the owner, each 30 to 40 printed pages
+  {
+    id: 'start-investing',
+    title: 'ابدأ الاستثمار',
+    author: 'زبدة',
+    lang: 'ar',
+    source: 'seed',
+    colors: ['#293681', '#d0e7e6'],
+    cover: 'covers/start-investing.webp',
+    blurb: 'من المال في الدرج إلى خطة استثمار في صفحة واحدة.',
+    download: true,
+  },
+  {
+    id: 'accounting-basics',
+    title: 'المحاسبة ببساطة',
+    author: 'زبدة',
+    lang: 'ar',
+    source: 'seed',
+    colors: ['#1f4a5c', '#f4ead9'],
+    blurb: 'اقرأ القوائم المالية وأعدّها بنفسك مع بقالة صغيرة.',
+    download: true,
+  },
+  {
+    id: 'behind-the-numbers',
+    title: 'ما وراء الأرقام',
+    author: 'زبدة',
+    lang: 'ar',
+    source: 'seed',
+    colors: ['#7a1f1f', '#f8e6d6'],
+    blurb: 'كيف يُحسب الربح والذمم والمخزون، ولماذا.',
+    download: true,
+  },
+  {
+    id: 'money-and-time',
+    title: 'المال والوقت',
+    author: 'زبدة',
+    lang: 'ar',
+    source: 'seed',
+    colors: ['#1f5b4f', '#ddf0e4'],
+    cover: 'covers/money-and-time.webp',
+    blurb: 'القروض والسندات والتقاعد، بفكرة واحدة.',
+    sample: {
+      free: 'الفصل الأول',
+      rest: [
+        'الفصل الثاني: القروض ومبلغ التقاعد',
+        'الفصل الثالث: النظام المالي والأذونات',
+        'الفصل الرابع: السندات ذات الكوبون ومخاطر الائتمان',
+        'الفصل الخامس: البدء المبكر وخطط العمل',
+        'الفصل السادس: الضريبة وكم تدّخر',
+        'الفصل السابع: مزيج متغير، وكيف يدوم المال',
+      ],
+      shop: SHOP,
+    },
+  },
+  {
+    id: 'stocks-and-companies',
+    title: 'الأسهم والشركات',
+    author: 'زبدة',
+    lang: 'ar',
+    source: 'seed',
+    colors: ['#7a3b1d', '#fbe9d7'],
+    cover: 'covers/stocks-and-companies.webp',
+    blurb: 'كيف تقرأ شركة، وكيف تعمل السوق.',
+    sample: {
+      free: 'الفصل الأول',
+      rest: [
+        'الفصل الثاني: نسبة السعر إلى الربح والتوزيعات',
+        'الفصل الثالث: الديون والسعر والقيمة',
+        'الفصل الرابع: الأسهم بوصفها حقوقًا، وقيمتها',
+        'الفصل الخامس: المضاعفات والتدفقات النقدية المخصومة',
+        'الفصل السادس: افتراضات النمو ووعود التقاعد',
+        'الفصل السابع: الأسواق والأسعار والأوامر',
+        'الفصل الثامن: منصات التداول والهامش والبيع على المكشوف',
+        'الفصل التاسع: المشتقات والبدائل',
+      ],
+      shop: SHOP,
+    },
+  },
+  {
+    id: 'risk-and-portfolios',
+    title: 'المخاطرة والمحافظ',
+    author: 'زبدة',
+    lang: 'ar',
+    source: 'seed',
+    colors: ['#5b2a4e', '#f3e3ea'],
+    blurb: 'كيف تقيس العائد والمخاطرة، وتبني مزيجك.',
+    sample: {
+      free: 'الفصل الأول',
+      rest: [
+        'الفصل الثاني: التقلب والسجل التاريخي',
+        'الفصل الثالث: الارتباط والمخاطرة القابلة للإزالة',
+        'الفصل الرابع: أفضل مزيج لك',
+        'الفصل الخامس: محفظة السوق وبيتا',
+        'الفصل السادس: اختبار النموذج، وعوامل أكثر',
+        'الفصل السابع: ألفا والحظ والمهارة',
+        'الفصل الثامن: المقارنة المنصفة وكفاءة الأسواق',
       ],
       shop: SHOP,
     },

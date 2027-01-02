@@ -4,6 +4,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type PointerEvent } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BUY } from '../components/BuyLink'
+import { DOWNLOAD, pdfUrl } from '../components/DownloadLink'
 import { Icon } from '../components/Icon'
 import { QuoteSheet } from '../components/QuoteSheet'
 import { duration, pageOf, percent } from '../domain/format'
@@ -51,10 +52,13 @@ function chapterHTML(book: Book, i: number): string {
       ? sampleEnd(book.sample)
       : book.excerpt
         ? '<div class="endnote"><b>نهاية المختارات</b>هذه مختارات من الكتاب، وسيُضاف نصّه الكامل لاحقًا.</div>'
-        : `<div class="endnote"><b>تمّ الكتاب</b>${esc(book.title)}</div>`
+        : `<div class="endnote"><b>تمّ الكتاب</b>${esc(book.title)}${book.download ? pdfLink(book) : ''}</div>`
   }
   return html
 }
+
+/** A whole free book ends with a way to keep it */
+const pdfLink = ({ id, title }: Book) => `<a class="go solid" href="${pdfUrl(id)}" download="${esc(title)}.pdf">${DOWNLOAD}</a>`
 
 /** The page after a sample's last chapter: what the full book adds, and the way to it */
 const sampleEnd = ({ rest, shop }: Sample) =>

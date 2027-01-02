@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { SEEDS } from '../books/catalog'
 import { BuyLink } from '../components/BuyLink'
+import { DownloadLink } from '../components/DownloadLink'
 import { Cover } from '../components/Cover'
 import { Feedback } from '../components/Feedback'
 import { Icon } from '../components/Icon'
@@ -155,7 +156,7 @@ export default function LibraryPage() {
             <section aria-labelledby="free-h">
               <h2 className="shelf-title" id="free-h">كتب مجانية</h2>
               <p className="shelf-note">
-                {classics.length ? 'من كتب التراث العربي، متاحة للجميع.' : 'حذفتها كلها من مكتبتك، ويمكنك إعادتها متى شئت.'}
+                {classics.length ? 'كتب مبسّطة في المال والمحاسبة، ومن كتب التراث العربي.' : 'حذفتها كلها من مكتبتك، ويمكنك إعادتها متى شئت.'}
               </p>
               <div className="shelf">
                 {classics.map((b) => (
@@ -243,6 +244,7 @@ function Hero({ book, pos }: { book: BookMeta; pos?: Position }) {
           {book.sample && done && <BuyLink sample={book.sample} className="go" />}
           {read(book.sample && done ? 'hero-link' : 'go')}
           {book.sample && !done && <BuyLink sample={book.sample} className="hero-link" />}
+          {book.download && <DownloadLink book={book} className="hero-link" />}
         </div>
       </div>
     </section>

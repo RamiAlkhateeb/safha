@@ -31,7 +31,7 @@ export interface BookMeta {
   source: 'seed' | 'upload'
   /** Colours of a generated cloth cover: [cloth, lettering] */
   colors?: [string, string]
-  /** A cover picture (data: URL) taken from an uploaded EPUB, or a PDF's first page */
+  /** A cover picture: a data: URL from an uploaded EPUB or a PDF's first page, or a free book's file in public/ */
   cover?: string | null
   /** One line under the title (seed books) */
   blurb?: string
@@ -39,6 +39,8 @@ export interface BookMeta {
   excerpt?: boolean
   /** Set on a book whose first chapters are free here and the rest is sold */
   sample?: Sample
+  /** True for a free book that can also be downloaded: public/books/<id>.pdf */
+  download?: boolean
   added?: number
   /** Set on a PDF, which keeps its own pages: how many there are */
   pages?: number

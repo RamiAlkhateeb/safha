@@ -143,6 +143,8 @@ export default defineConfig({
         // The books' own pages (bookPages) are for links from outside: once installed, index.html answers for them.
         globIgnores: ['read/**', '**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
         navigateFallback: 'index.html',
+        // the free books' PDFs (public/books) are files, not pages of the app
+        navigateFallbackDenylist: [/\.pdf$/],
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         runtimeCaching: [
