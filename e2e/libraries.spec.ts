@@ -1,5 +1,6 @@
 // Libraries: the ready-made ones, and those the reader makes.
 import { expect, test, type Page } from '@playwright/test'
+import { READY_LIBRARIES } from '../src/books/libraries'
 import { chap } from './reader'
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
@@ -23,15 +24,16 @@ test('a book deleted from the home page is added to it again from a ready-made l
     await expect(book(page, title)).toHaveCount(0)
   }
   await tab(page, 'المكتبات').click()
+  const poetry = READY_LIBRARIES.find((l) => l.name === 'ديوان العرب')!.books.length
   await page.getByRole('link', { name: 'ديوان العرب' }).click()
   await expect(heading(page, 'ديوان العرب')).toBeVisible()
-  await expect(page.getByRole('listitem')).toHaveCount(3)
+  await expect(page.getByRole('listitem')).toHaveCount(poetry)
   // the ready-made ones can't be changed
   await expect(page.getByRole('button', { name: 'احذف المكتبة' })).toHaveCount(0)
 
-  await expect(page.getByText('في الرئيسية', { exact: true })).toHaveCount(1)
+  await expect(page.getByText('في الرئيسية', { exact: true })).toHaveCount(poetry - 2)
   await page.getByRole('button', { name: 'أضف «المعلّقات» إلى الرئيسية' }).click()
-  await expect(page.getByText('في الرئيسية', { exact: true })).toHaveCount(2)
+  await expect(page.getByText('في الرئيسية', { exact: true })).toHaveCount(poetry - 1)
 
   // back is the list of libraries, then its first tab the home page
   await page.getByRole('button', { name: 'رجوع إلى المكتبات' }).click()

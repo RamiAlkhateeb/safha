@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import JSZip from 'jszip'
 import { chap, flow } from './reader'
+import { SEEDS } from '../src/books/seeds'
 
 const pageInChapter = (page: Page) => page.locator('.chrome-bot input[type="range"]').inputValue()
 
@@ -247,8 +248,9 @@ test('a free book can be deleted, and put back with its place and highlights', a
   // with every book deleted the library still opens, without the band
   await page.getByRole('tab', { name: 'الكتب' }).click()
   const left = page.getByRole('button', { name: /^حذف / })
-  await expect(left).toHaveCount(5)
-  for (let n = 5; n > 0; n--) {
+  // one was deleted above
+  await expect(left).toHaveCount(SEEDS.length - 1)
+  for (let n = SEEDS.length - 1; n > 0; n--) {
     await left.first().click()
     await confirm.click()
     await expect(left).toHaveCount(n - 1)
@@ -260,7 +262,7 @@ test('a free book can be deleted, and put back with its place and highlights', a
 
   // the free books can always be put back, as they were left
   await restore.click()
-  await expect(left).toHaveCount(6)
+  await expect(left).toHaveCount(SEEDS.length)
   await expect(restore).toHaveCount(0)
   await expect(hero).toHaveText('من شعر المتنبي')
   await page.getByRole('tab', { name: 'التمييزات' }).click()
@@ -367,7 +369,8 @@ test('the circles keep to their corner, and a finger can hit each delete button 
         }
       }),
     )
-    expect(cards).toHaveLength(7)
+    // the free books, and the one added above
+    expect(cards).toHaveLength(SEEDS.length + 1)
     for (const card of cards) {
       expect(card).toMatchObject({ corner: [8, 8], clear: true, button: true, link: true })
       // names of one line and of more, side by side
