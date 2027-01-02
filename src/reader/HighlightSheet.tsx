@@ -1,5 +1,6 @@
 // Opens when a highlight on the page is tapped: write a note on it, change its colour, share it as a picture or remove it.
 import { useEffect, useRef } from 'react'
+import { Passage, type DrawPassage } from '../components/Passage'
 import { Sheet } from '../components/Sheet'
 import type { Dir, HighlightColor } from '../domain/types'
 import { useStore } from '../state/persisted'
@@ -12,12 +13,15 @@ const NOTE_MAX = 2000
 export function HighlightSheet({
   id,
   dir,
+  draw,
   writing,
   onShare,
   onDone,
 }: {
   id: string
   dir: Dir
+  /** In a PDF: draws the place, which is shown instead of its words */
+  draw?: DrawPassage
   /** Opened to write a note: the keyboard goes there */
   writing?: boolean
   onShare: (text: string) => void
@@ -38,9 +42,15 @@ export function HighlightSheet({
   }
   return (
     <Sheet title="تمييز" onClose={onDone}>
-      <p className="quote-block" dir={dir}>
-        <mark className={h.c}>{h.text}</mark>
-      </p>
+      {h.boxes && draw ? (
+        <p className="quote-block">
+          <Passage h={h} draw={draw} />
+        </p>
+      ) : (
+        <p className="quote-block" dir={dir}>
+          <mark className={h.c}>{h.text}</mark>
+        </p>
+      )}
       <label className="note-field">
         <span className="group-label">ملاحظتك (تُحفظ وأنت تكتب)</span>
         <textarea
@@ -70,9 +80,12 @@ export function HighlightSheet({
           ))}
         </div>
       </div>
-      <button type="button" className="btn" onClick={() => onShare(h.text)}>
-        شارك صورة
-      </button>
+      {/* some PDFs hide what their words are */}
+      {h.text && (
+        <button type="button" className="btn" onClick={() => onShare(h.text)}>
+          شارك صورة
+        </button>
+      )}
       <button type="button" className="btn" onClick={remove}>
         إزالة التمييز
       </button>

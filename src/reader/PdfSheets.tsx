@@ -1,5 +1,6 @@
-// The PDF reader's sheets: its contents and bookmarks, with a box to go to a page, and how its pages look and turn.
+// The PDF reader's sheets: its contents, bookmarks and highlights, with a box to go to a page, and how its pages look and turn.
 import { useState, type FormEvent } from 'react'
+import { Passage, type DrawPassage } from '../components/Passage'
 import { Sheet } from '../components/Sheet'
 import { num } from '../domain/format'
 import { entryAt, typedPage } from '../domain/pdf'
@@ -7,16 +8,19 @@ import { PAPERS, paperFor } from '../domain/reading'
 import { dirOf } from '../domain/text'
 import type { Book, Dir } from '../domain/types'
 import { useStore } from '../state/persisted'
-import { bookmarksStore, settingsStore } from '../state/reading'
+import { bookmarksStore, highlightsStore, settingsStore } from '../state/reading'
 import { useMediaQuery } from '../state/useMediaQuery'
 import { Options } from './TextSheet'
 
-export function PdfContentsSheet({ book, page, onGo, onClose }: { book: Book; page: number; onGo: (page: number) => void; onClose: () => void }) {
+const TABS = { toc: 'المحتويات', bookmarks: 'العلامات', highlights: 'التمييزات' }
+
+export function PdfContentsSheet({ book, page, draw, onGo, onClose }: { book: Book; page: number; draw: DrawPassage; onGo: (page: number) => void; onClose: () => void }) {
   const toc = book.toc ?? []
   const pages = book.pages ?? 1
-  const [tab, setTab] = useState<'toc' | 'bookmarks'>('toc')
+  const [tab, setTab] = useState<keyof typeof TABS>('toc')
   const [wrong, setWrong] = useState(false)
   const bookmarks = useStore(bookmarksStore).filter((m) => m.book === book.id).sort((a, b) => a.ch - b.ch)
+  const highlights = useStore(highlightsStore).filter((h) => h.book === book.id && h.boxes).sort((a, b) => a.ch - b.ch || a.s - b.s)
   const dir = dirOf(book.lang)
   const here = entryAt(toc, page)
   const go = (e: FormEvent<HTMLFormElement>) => {
@@ -40,12 +44,11 @@ export function PdfContentsSheet({ book, page, onGo, onClose }: { book: Book; pa
         </p>
       )}
       <div className="seg-tabs" role="tablist" aria-label="أقسام">
-        <button type="button" role="tab" aria-selected={tab === 'toc'} onClick={() => setTab('toc')}>
-          المحتويات
-        </button>
-        <button type="button" role="tab" aria-selected={tab === 'bookmarks'} onClick={() => setTab('bookmarks')}>
-          العلامات
-        </button>
+        {(Object.keys(TABS) as (keyof typeof TABS)[]).map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+            {TABS[t]}
+          </button>
+        ))}
       </div>
       <ul className="toc" role="tabpanel">
         {tab === 'toc' &&
@@ -75,6 +78,26 @@ export function PdfContentsSheet({ book, page, onGo, onClose }: { book: Book; pa
             ))
           ) : (
             <li className="toc-empty">لا علامات في هذا الكتاب بعد. اضغط زر العلامة في الشريط العلوي لتحفظ صفحة.</li>
+          ))}
+        {tab === 'highlights' &&
+          (highlights.length ? (
+            highlights.map((h) => (
+              <li key={h.id}>
+                <button type="button" onClick={() => onGo(h.ch)}>
+                  <span className="toc-text">
+                    <Passage h={h} draw={draw} />
+                    {h.note && (
+                      <span className="toc-note" dir="auto">
+                        {h.note}
+                      </span>
+                    )}
+                  </span>
+                  <span className="toc-meta">صفحة {num(h.ch + 1)}</span>
+                </button>
+              </li>
+            ))
+          ) : (
+            <li className="toc-empty">لا تمييزات في هذا الكتاب بعد. اضغط ضغطة طويلة على كلمة في الصفحة، ثم اختر لونًا.</li>
           ))}
       </ul>
     </Sheet>

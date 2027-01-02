@@ -778,6 +778,8 @@
 .pdf-page {
   flex: none;
   position: relative;
+  /* the colours over it mix with this page only */
+  isolation: isolate;
   background: #ffffff;
   color: #1d1c1a;
   outline: 1px solid var(--rl);
@@ -813,6 +815,66 @@
 }
 .reader[data-paper='black'] .pdf-page canvas {
   filter: invert(1) hue-rotate(180deg) brightness(0.8);
+}
+/* Highlights (PdfBoxes): a colour laid on the page as a marker does, the letters showing through */
+.pdf-flip,
+.pdf-sel {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pdf-flip {
+  display: none;
+  mix-blend-mode: difference;
+}
+.reader:is([data-paper='grey'], [data-paper='black']) .pdf-flip {
+  display: block;
+}
+.pdf-flip i,
+.pdf-sel i {
+  position: absolute;
+  border-radius: 2px;
+}
+.pdf-flip i {
+  background: #ffffff;
+}
+.pdf-sel i {
+  background: var(--accent);
+  opacity: 0.28;
+}
+.reader:is([data-paper='grey'], [data-paper='black']) .pdf-sel i {
+  background: #8fbdf0;
+  opacity: 0.4;
+}
+.pdf-handle {
+  position: absolute;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline-start: -22px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+/* The first one stands on its word and the last one hangs from it, so on a short word they are apart */
+.pdf-handle[data-end='start'] {
+  margin-block-start: -38px;
+}
+.pdf-handle[data-end='end'] {
+  margin-block-start: -6px;
+}
+.pdf-handle::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 14px;
+  inset-block-start: 5px;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 50%;
+  background: #1a4e8a;
+  border: 2px solid #ffffff;
+}
+.pdf-handle[data-end='start']::after {
+  inset-block-start: 23px;
 }
 .go-page {
   display: flex;
