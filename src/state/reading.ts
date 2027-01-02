@@ -24,34 +24,32 @@ export interface Prefs {
   tip: boolean
   /** The library's offer to install the app was put away */
   installHint: boolean
-  /** Free books deleted from the library, by id (see hideSeed) */
-  hidden: string[]
+  /** Free books the reader put on the home page, by id. None is there before that; they are all in the libraries */
+  home: string[]
   /** How fast books are read aloud (RATES) */
   rate: number
 }
-const DEFAULT_PREFS: Prefs = { last: null, status: 1, tip: false, installHint: false, hidden: [], rate: 1 }
+const DEFAULT_PREFS: Prefs = { last: null, status: 1, tip: false, installHint: false, home: [], rate: 1 }
 export const prefsStore = createPersistedStore<Prefs>('safha:prefs:v1', DEFAULT_PREFS, (raw) => ({
   ...DEFAULT_PREFS,
   ...record<never>(raw),
-  hidden: list<string>(record<unknown>(raw).hidden),
+  home: list<unknown>(record<unknown>(raw).home).filter((id) => typeof id === 'string'),
   rate: RATES.find((r) => r === record<unknown>(raw).rate) ?? 1,
 }))
 
 export const newId = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 
-/**
- * Takes a free book off the library. Its text is part of the app, so it is hidden and not erased: the place, highlights
- * and bookmarks in it are kept, and come back with it. Returns a function that puts it back (Undo)
- */
-export function hideSeed(id: string): () => void {
-  const without = (hidden: string[]) => hidden.filter((x) => x !== id)
-  prefsStore.update((p) => ({ ...p, hidden: [...without(p.hidden), id] }))
-  return () => prefsStore.update((p) => ({ ...p, hidden: without(p.hidden) }))
-}
+/** Puts free books on the home page */
+export const addToHome = (ids: readonly string[]) => prefsStore.update((p) => ({ ...p, home: [...new Set([...p.home, ...ids])] }))
 
-/** Puts deleted free books back on the home page: these, or every one */
-export const showSeeds = (ids?: readonly string[]) =>
-  prefsStore.update((p) => ({ ...p, hidden: ids ? p.hidden.filter((id) => !ids.includes(id)) : [] }))
+/**
+ * Takes a free book off the home page. It stays in its libraries, with the place, highlights and bookmarks in it.
+ * Returns a function that puts it back (Undo)
+ */
+export function removeFromHome(id: string): () => void {
+  prefsStore.update((p) => ({ ...p, home: p.home.filter((x) => x !== id) }))
+  return () => addToHome([id])
+}
 
 /** Forgets everything kept about a book (when an added book is erased) */
 export function forgetBook(id: string) {

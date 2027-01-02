@@ -45,7 +45,7 @@ Say where the text comes from in a comment beside its entry in `SEEDS`. If it is
 
 - `SEEDS` in `src/books/seeds.ts`, after the last one: `id`, `title`, `author`, `lang: 'ar'`, `source: 'seed'`, `colors` (a pair from `CLOTH` in `src/domain/cover.ts` that its neighbours don't have), and `blurb`, one Arabic line of under 60 letters that says what it is, without praise.
 - `READY_LIBRARIES` in `src/books/libraries.ts`: every free book is in one or more (a test holds to this). Make a new library only if none fits.
-- The shelf is introduced as Arabic heritage ("من كتب التراث العربي" in `src/library/LibraryPage.tsx`, and the note at the foot of the library). For a book that is not, offer the owner words that stay true.
+- A new book is in the libraries only: readers put it on their home page themselves. If its subject is new, give it a library of its own, and see that the app's description (`index.html`, `vite.config.ts`) is still true.
 - A sample also needs its picture: `node scripts/share.mjs`, and look at it.
 
 ## 5. Check

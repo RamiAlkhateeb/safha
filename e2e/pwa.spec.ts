@@ -46,10 +46,12 @@ test('after one visit the app opens without a connection: the library, a book, a
 
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'كتب مجانية' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'من المكتبات' })).toBeVisible()
 
   // the reader and the free books are loaded only when a book opens, so they come from the worker too
-  await page.getByRole('link', { name: 'ابدأ القراءة' }).click()
+  await page.getByRole('button', { name: 'تصفّح المكتبات' }).click()
+  await page.getByRole('link', { name: 'المال والاستثمار' }).click()
+  await page.getByRole('link', { name: /^المال والوقت،/ }).click()
   await expect(chap(page)).toHaveText('قبل أن تبدأ')
   // the reading face, not a fallback
   await expect
@@ -62,7 +64,7 @@ test('after one visit the app opens without a connection: the library, a book, a
     .toBe(true)
 
   // a link straight into a book (an address the worker answers with the app's page)
-  await page.goto('./read/muqaddima')
+  await page.goto('./read/accounting-basics')
   await expect(chap(page)).toBeVisible()
 
   expect(failed).toEqual([])
@@ -72,13 +74,13 @@ test('the status bar takes the paper of an open book, and the library colour aga
   await page.goto('./')
   expect(await statusBar(page)).toBe('#ffffff')
   await page.evaluate(() => localStorage.setItem('safha:settings:v1', JSON.stringify({ paper: 'ivory' })))
-  await page.goto('./read/kalila')
+  await page.goto('./read/money-and-time')
   await expect(chap(page)).toBeVisible()
   // it changes just after the screen does
   await expect.poll(() => statusBar(page)).toBe('#f6efdf')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('heading', { name: 'كتب مجانية' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'من المكتبات' })).toBeVisible()
   await expect.poll(() => statusBar(page)).toBe('#ffffff')
 })
 
@@ -97,10 +99,10 @@ test('Chrome offers its install button once there is something to keep', async (
   // taken by the app (no bar from Chrome on a first visit), and not offered before a book is read
   expect(await offer()).toBe(true)
   const card = page.getByRole('complementary', { name: 'ثبّت صفحة على جهازك' })
-  await expect(page.getByRole('heading', { name: 'كتب مجانية' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'من المكتبات' })).toBeVisible()
   await expect(card).toHaveCount(0)
 
-  await page.goto('./read/kalila')
+  await page.goto('./read/money-and-time')
   await expect(chap(page)).toBeVisible()
   await page.goto('./')
   await offer()
@@ -121,7 +123,7 @@ test.describe('on an iPhone', () => {
     await expect(card).toContainText('«إضافة إلى الشاشة الرئيسية»')
     await expect(card).not.toContainText('لا ينتقل')
 
-    await page.goto('./read/kalila')
+    await page.goto('./read/money-and-time')
     await expect(chap(page)).toBeVisible()
     await page.goto('./')
     await expect(card).toContainText('ولا ينتقل إلى التطبيق')
@@ -129,7 +131,7 @@ test.describe('on an iPhone', () => {
     await card.getByRole('button', { name: 'إخفاء' }).click()
     await expect(card).toHaveCount(0)
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'كتب مجانية' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'من المكتبات' })).toBeVisible()
     await expect(card).toHaveCount(0)
   })
 })

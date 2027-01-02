@@ -1,7 +1,7 @@
 // Accounts and what they carry between devices, against a project answered by the tests.
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { FakeProject } from './fakeSupabase'
-import { chap, settled } from './reader'
+import { chap, selectQuote, settled } from './reader'
 
 const toAccount = (page: Page) => page.getByRole('link', { name: 'الحساب', exact: true })
 
@@ -20,15 +20,8 @@ async function device(browser: Browser, project: FakeProject) {
 }
 
 async function highlight(page: Page) {
-  await page.goto('./read/mutanabbi')
-  await expect(page.locator('.bayt').first()).toBeVisible()
-  await settled(page)
-  await page.evaluate(() => {
-    const r = document.createRange()
-    r.selectNodeContents(document.querySelector('.bayt .sadr')!)
-    getSelection()!.removeAllRanges()
-    getSelection()!.addRange(r)
-  })
+  await page.goto('./read/money-and-time')
+  await selectQuote(page)
   await page.getByRole('button', { name: 'تمييز بالأصفر' }).click()
   await page.goto('./')
 }
@@ -89,16 +82,21 @@ test('two devices: a highlight, a place and a deletion follow the reader, and an
   const phone = await device(browser, project)
   const laptop = await device(browser, project)
   await highlight(phone)
+  await phone.goto('./libraries/money')
+  await phone.getByRole('button', { name: 'أضف «المال والوقت» إلى الرئيسية' }).click()
+  await phone.goto('./')
   await phone.getByRole('button', { name: 'أضف كتابًا' }).click()
   await phone.getByRole('button', { name: 'جرّب ملف Markdown تجريبيًّا' }).click()
   await expect(chap(phone)).toBeVisible()
   await logIn(phone)
   await expect.poll(() => project.rows.highlights?.rev).toBe(1)
   // the added book's place stays on the phone
-  expect(Object.keys(project.rows.positions.data)).toEqual(['mutanabbi'])
+  expect(Object.keys(project.rows.positions.data)).toEqual(['money-and-time'])
 
   await logIn(laptop)
-  await expect(laptop.locator('.hero h1')).toHaveText('من شعر المتنبي')
+  await expect(laptop.locator('.hero h1')).toHaveText('المال والوقت')
+  // on the home page there too, and no other
+  await expect(laptop.locator('.book')).toHaveCount(1)
   await laptop.getByRole('tab', { name: 'التمييزات' }).click()
   await expect(laptop.locator('.hl-card')).toHaveCount(1)
 
@@ -136,7 +134,7 @@ test('reading on elsewhere is offered in an open book', async ({ browser }) => {
   const page = await device(browser, project)
   await logIn(page)
   await expect(toAccount(page)).toBeVisible()
-  await page.goto('./read/kalila')
+  await page.goto('./read/money-and-time')
   await expect(chap(page)).toBeVisible()
   await settled(page)
   const first = await chap(page).textContent()
@@ -144,8 +142,8 @@ test('reading on elsewhere is offered in an open book', async ({ browser }) => {
   const sync = () => page.evaluate(() => dispatchEvent(new Event('online')))
   await sync()
   await expect.poll(() => project.rows.positions?.rev).toBe(1)
-  const place = project.rows.positions.data.kalila as { ch: number; at: number }
-  project.rows.positions = { rev: 2, data: { kalila: { ...place, ch: 1, off: 0, at: Date.now() + 1000, chTitle: 'الفصل الثاني' } } }
+  const place = project.rows.positions.data['money-and-time'] as { ch: number; at: number }
+  project.rows.positions = { rev: 2, data: { 'money-and-time': { ...place, ch: 1, off: 0, at: Date.now() + 1000, chTitle: 'الفصل الثاني' } } }
   await sync()
   await page.getByRole('button', { name: 'انتقل إليه' }).click()
   await expect(chap(page)).not.toHaveText(first!)

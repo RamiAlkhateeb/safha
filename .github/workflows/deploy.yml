@@ -40,7 +40,7 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
 
-      # SPA fallback: Pages has no rewrites, so a direct load of /safha/read/kalila would 404.
+      # SPA fallback: Pages has no rewrites, so a direct load of /safha/libraries/money would 404.
       # Serving index.html as the 404 page lets the client-side router take over.
       - name: Add SPA 404 fallback
         run: cp dist/index.html dist/404.html

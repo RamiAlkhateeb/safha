@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { around, finder, followHighlight, followPage, isLost, type ChapterText } from '../src/domain/places'
 import { mergeMarks } from '../src/domain/sync'
 
-// the chapters of a free book, near enough to what the reader shows
-const kalila: ChapterText[] = readFileSync('src/books/kalila.md', 'utf8')
+// the chapters of a book, near enough to what the reader shows
+const kalila: ChapterText[] = readFileSync('tests/fixtures/kalila.md', 'utf8')
   .replace(/\r/g, '')
   .split(/^## /m)
   .slice(1)

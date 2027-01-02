@@ -9,9 +9,10 @@ import { Icon } from '../components/Icon'
 import { percent } from '../domain/format'
 import { bookCount } from '../domain/libraries'
 import { isFinished } from '../domain/reading'
+import type { BookMeta } from '../domain/types'
 import { retryUploads, useUploads } from '../state/library'
 import { useStore } from '../state/persisted'
-import { librariesStore, positionsStore, prefsStore, showSeeds } from '../state/reading'
+import { addToHome, librariesStore, positionsStore, prefsStore } from '../state/reading'
 import { clearToast, toast, toastUndo } from '../state/toast'
 import { ConfirmSheet } from './ConfirmSheet'
 import { LibrarySheet } from './LibrarySheet'
@@ -23,7 +24,7 @@ export default function LibraryDetailPage() {
   const { status, books: uploads } = useUploads()
   const own = useStore(librariesStore).find((l) => l.id === libraryId)
   const positions = useStore(positionsStore)
-  const { hidden } = useStore(prefsStore)
+  const { home } = useStore(prefsStore)
   const [sheet, setSheet] = useState<'edit' | 'delete' | null>(null)
   /** Deleted here, and on the way back to the list */
   const [gone, setGone] = useState(false)
@@ -72,9 +73,11 @@ export default function LibraryDetailPage() {
 
   const all = [...uploads, ...SEEDS]
   const books = library.books.flatMap((id) => all.find((b) => b.id === id) ?? [])
-  const away = books.filter((b) => hidden.includes(b.id)).map((b) => b.id)
+  // an added book is always on the home page
+  const isAway = (b: BookMeta) => b.source === 'seed' && !home.includes(b.id)
+  const away = books.filter(isAway).map((b) => b.id)
   const add = (ids: string[]) => {
-    showSeeds(ids)
+    addToHome(ids)
     toast(ids.length === 1 ? 'أُضيف الكتاب إلى الرئيسية' : 'أُضيفت الكتب إلى الرئيسية')
   }
 
@@ -133,7 +136,7 @@ export default function LibraryDetailPage() {
                     <small>{state}</small>
                   </span>
                 </Link>
-                {hidden.includes(b.id) ? (
+                {isAway(b) ? (
                   <button type="button" className="lib-home" aria-label={`أضف «${b.title}» إلى الرئيسية`} onClick={() => add([b.id])}>
                     <Icon name="plus" size={16} />
                     إلى الرئيسية

@@ -1,5 +1,5 @@
 // Keeps this device and the account the same while someone is signed in: places, highlights and notes, bookmarks,
-// libraries, the reading goal, and the free books taken off the shelf. The stores stay what the screens read, so reading
+// libraries, the reading goal, and the free books on the home page. The stores stay what the screens read, so reading
 // never waits for a connection. The rules are in src/domain/sync.ts, the table in supabase/migrations/.
 //
 // Added books are not sent, nor the place and marks in them. Settings stay on each device: a phone and a laptop differ.
@@ -27,6 +27,7 @@ interface Kind {
 
 const SOON = 2500
 const LATER = 20_000
+const HOME = 'home:'
 
 /** Only things: a damaged entry must not reach the screens */
 const items = <T,>(raw: object | undefined): Items<T> =>
@@ -87,13 +88,15 @@ const KINDS = {
     },
     wait: LATER,
   },
+  // The free books on the home page. The table takes no new kinds, so they are in the row that had those deleted from it,
+  // each with a name an older version of the app finds no book for; what such a version left there is passed over
   hidden: {
     store: prefsStore as unknown as Store<never>,
-    read: () => Object.fromEntries(prefsStore.read().hidden.map((id) => [id, true])),
+    read: () => Object.fromEntries(prefsStore.read().home.map((id) => [HOME + id, true])),
     take(base, remote, fresh) {
-      const local = fresh ? {} : (this.read() as Items)
-      const merged = Object.keys(mergeItems((base ?? {}) as Items, local, remote as Items))
-      prefsStore.update((p) => ({ ...p, hidden: merged }))
+      const ours = (all: object | undefined): Items => Object.fromEntries(Object.entries(all ?? {}).filter(([k]) => k.startsWith(HOME)))
+      const merged = mergeItems(ours(base), fresh ? {} : ours(this.read()), ours(remote))
+      prefsStore.update((p) => ({ ...p, home: Object.keys(merged).map((k) => k.slice(HOME.length)) }))
     },
     wait: SOON,
   },
