@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import JSZip from 'jszip'
-import { chap, flow } from './reader'
+import { QUOTE, chap, flow, onHome, selectQuote } from './reader'
 import { SEEDS } from '../src/books/seeds'
 
 const pageInChapter = (page: Page) => page.locator('.chrome-bot input[type="range"]').inputValue()
@@ -9,15 +9,15 @@ test('the library is in Arabic and right-to-left', async ({ page }) => {
   await page.goto('./')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
-  await expect(page.getByRole('heading', { name: 'كتب مجانية' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /كليلة ودمنة/ }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'من المكتبات' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'أضف كتابًا' })).toBeVisible()
 })
 
 test('a book opens, turns its pages the Arabic way and keeps the place', async ({ page }) => {
+  await onHome(page, 'money-and-time')
   await page.goto('./')
-  await page.getByRole('link', { name: /^كليلة ودمنة/ }).click()
-  await expect(chap(page)).toHaveText('باب الأسد والثور')
+  await page.getByRole('link', { name: /^المال والوقت/ }).click()
+  await expect(chap(page)).toHaveText('قبل أن تبدأ')
   expect(await pageInChapter(page)).toBe('1')
   // the next page of an Arabic book is on the left
   await page.mouse.click(20, 420)
@@ -28,7 +28,7 @@ test('a book opens, turns its pages the Arabic way and keeps the place', async (
   await expect.poll(() => pageInChapter(page)).toBe('2')
 
   // a bigger text size keeps the first word of the page on screen
-  const first = await page.evaluate(() => JSON.parse(localStorage.getItem('safha:positions:v1')!).kalila.off as number)
+  const first = await page.evaluate(() => JSON.parse(localStorage.getItem('safha:positions:v1')!)['money-and-time'].off as number)
   await page.mouse.click(195, 420)
   await page.getByRole('button', { name: 'إعدادات النص والصفحة' }).click()
   await page.getByRole('button', { name: 'تكبير النص' }).click()
@@ -58,8 +58,11 @@ test('a book opens, turns its pages the Arabic way and keeps the place', async (
   await expect(page.getByText('تابع القراءة').first()).toBeVisible()
 })
 
-test('selected text can be highlighted and is listed', async ({ page }) => {
-  await page.goto('./read/mutanabbi')
+test('selected text can be highlighted and is listed, in verse too', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'أضف كتابًا' }).click()
+  const md = '# أبيات\n\n## قصيدة\n\n```poem\nعلى قدرِ أهلِ العزمِ تأتي العزائمُ ... وتأتي على قدرِ الكرامِ المكارمُ\n```\n'
+  await page.locator('input[type="file"]').setInputFiles({ name: 'verse.md', mimeType: 'text/markdown', buffer: Buffer.from(md) })
   await expect(page.locator('.bayt').first()).toBeVisible()
   await page.evaluate(() => {
     const span = document.querySelector('.bayt .sadr')!
@@ -105,7 +108,7 @@ test('an EPUB becomes a book, after a file that can not', async ({ page }) => {
 
 test('a laptop shows two pages side by side', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('./read/kalila')
+  await page.goto('./read/money-and-time')
   await expect(chap(page)).toBeVisible()
   await expect(flow(page)).toHaveCSS('column-count', '2')
 })
@@ -148,20 +151,14 @@ test('progress starts at nothing, and the book is finished only past its last pa
 })
 
 test('a removed highlight, bookmark or book comes back with Undo', async ({ page }) => {
-  await page.goto('./read/mutanabbi')
-  await expect(page.locator('.bayt').first()).toBeVisible()
-  await page.evaluate(() => {
-    const r = document.createRange()
-    r.selectNodeContents(document.querySelector('.bayt .sadr')!)
-    getSelection()!.removeAllRanges()
-    getSelection()!.addRange(r)
-  })
+  await page.goto('./read/money-and-time')
+  await selectQuote(page)
   await page.getByRole('button', { name: 'تمييز بالأصفر' }).click()
   await page.locator('.flow mark').click()
   await page.getByRole('button', { name: 'إزالة التمييز' }).click()
   await expect(page.locator('.flow mark')).toHaveCount(0)
   await page.getByRole('button', { name: 'تراجع' }).click()
-  await expect(page.locator('.flow mark.y')).toHaveText('على قدرِ أهلِ العزمِ تأتي العزائمُ')
+  await expect(page.locator('.flow mark.y')).toHaveText(QUOTE)
 
   await page.mouse.click(195, 420)
   const bookmark = page.getByRole('button', { name: 'علامة على هذه الصفحة' })
@@ -195,31 +192,24 @@ test('a removed highlight, bookmark or book comes back with Undo', async ({ page
   await expect(page.locator('.hl-card')).toHaveCount(2)
 })
 
-test('a free book can be deleted, and put back with its place and highlights', async ({ page }) => {
-  await page.goto('./read/mutanabbi')
-  await expect(page.locator('.bayt').first()).toBeVisible()
-  await page.evaluate(() => {
-    const r = document.createRange()
-    r.selectNodeContents(document.querySelector('.bayt .sadr')!)
-    getSelection()!.removeAllRanges()
-    getSelection()!.addRange(r)
-  })
+test('a free book leaves the home page after a question, and stays in its library with its place and highlights', async ({ page }) => {
+  await onHome(page, 'money-and-time', 'accounting-basics')
+  await page.goto('./read/money-and-time')
+  await selectQuote(page)
   await page.getByRole('button', { name: 'تمييز بالأصفر' }).click()
   await expect(page.locator('.flow mark.y')).toHaveCount(1)
 
   await page.goto('./')
-  const card = page.getByRole('link', { name: /^من شعر المتنبي/ })
+  const card = page.locator('.book').filter({ hasText: 'المال والوقت' })
   const hero = page.locator('.hero h1')
-  const remove = page.getByRole('button', { name: 'حذف «من شعر المتنبي»' })
-  const restore = page.getByRole('button', { name: 'أعد الكتب المجانية المحذوفة' })
+  const remove = page.getByRole('button', { name: 'أزل «المال والوقت» من الرئيسية' })
   const dialog = page.getByRole('dialog')
-  const confirm = dialog.getByRole('button', { name: 'احذف الكتاب' })
-  await expect(hero).toHaveText('من شعر المتنبي')
-  await expect(restore).toHaveCount(0)
+  const confirm = dialog.getByRole('button', { name: 'أزل الكتاب' })
+  await expect(hero).toHaveText('المال والوقت')
 
-  // it asks first, and says that this one can always be put back; without a yes the book stays
+  // it asks first, and says where the book stays; without a yes nothing changes
   await remove.click()
-  await expect(page.getByRole('dialog', { name: 'حذف «من شعر المتنبي»؟' })).toContainText('إعادته متى شئت')
+  await expect(page.getByRole('dialog', { name: 'إزالة «المال والوقت» من الرئيسية؟' })).toContainText('يبقى الكتاب في «المكتبات»')
   await dialog.getByRole('button', { name: 'إلغاء' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(remove).toBeFocused()
@@ -229,50 +219,41 @@ test('a free book can be deleted, and put back with its place and highlights', a
   await remove.click()
   await confirm.click()
   await expect(card).toHaveCount(0)
-  await expect(hero).toHaveText('أساسيات الاستثمار')
+  await expect(hero).toHaveText('المحاسبة ببساطة')
   await page.getByRole('button', { name: 'تراجع' }).click()
   await expect(card).toBeVisible()
-  await expect(hero).toHaveText('من شعر المتنبي')
-  await expect(restore).toHaveCount(0)
+  await expect(hero).toHaveText('المال والوقت')
 
-  // deleted for good, it stays away after a reload, and its highlights leave the list with it
+  // taken away, it stays away after a reload; what was highlighted in it is still listed
   await remove.click()
   await confirm.click()
   await expect(card).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('link', { name: /^كليلة ودمنة/ })).toBeVisible()
+  await expect(hero).toHaveText('المحاسبة ببساطة')
   await expect(card).toHaveCount(0)
   await page.getByRole('tab', { name: 'التمييزات' }).click()
-  await expect(page.locator('.empty')).toBeVisible()
-
-  // with every book deleted the library still opens, without the band
-  await page.getByRole('tab', { name: 'الكتب' }).click()
-  const left = page.getByRole('button', { name: /^حذف / })
-  // one was deleted above
-  await expect(left).toHaveCount(SEEDS.length - 1)
-  for (let n = SEEDS.length - 1; n > 0; n--) {
-    await left.first().click()
-    await confirm.click()
-    await expect(left).toHaveCount(n - 1)
-  }
-  await page.reload()
-  await expect(restore).toBeVisible()
-  await expect(page.locator('.hero')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'أضف كتابًا' })).toBeVisible()
-
-  // the free books can always be put back, as they were left
-  await restore.click()
-  await expect(left).toHaveCount(SEEDS.length)
-  await expect(restore).toHaveCount(0)
-  await expect(hero).toHaveText('من شعر المتنبي')
-  await page.getByRole('tab', { name: 'التمييزات' }).click()
   await expect(page.locator('.hl-card')).toHaveCount(1)
+
+  // with none left the library still opens, without the band
+  await page.getByRole('tab', { name: 'الكتب' }).click()
+  await page.getByRole('button', { name: 'أزل «المحاسبة ببساطة» من الرئيسية' }).click()
+  await confirm.click()
+  await expect(page.locator('.book, .hero')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'تصفّح المكتبات' })).toBeVisible()
+
+  // put back from its library, it is as it was left
+  await page.goto('./libraries/money')
+  await page.getByRole('button', { name: 'أضف «المال والوقت» إلى الرئيسية' }).click()
+  await page.goto('./')
+  await expect(hero).toHaveText('المال والوقت')
+  await expect(page.locator('.hero')).toContainText('تابع القراءة')
 })
 
 test('a double tap on the bin is not an answer to the question it opens', async ({ page }) => {
+  await onHome(page)
   await page.goto('./')
-  const bin = page.getByRole('button', { name: 'حذف «كليلة ودمنة»' })
-  const confirm = page.getByRole('dialog').getByRole('button', { name: 'احذف الكتاب' })
+  const bin = page.getByRole('button', { name: 'أزل «المخاطرة والمحافظ» من الرئيسية' })
+  const confirm = page.getByRole('dialog').getByRole('button', { name: 'أزل الكتاب' })
   await bin.click()
   const { y, height } = (await confirm.boundingBox())!
   await page.keyboard.press('Escape')
@@ -329,6 +310,7 @@ test('deleting an added book asks first, and keeps it unless confirmed', async (
 })
 
 test('the circles keep to their corner, and a finger can hit each delete button without opening the book', async ({ page }) => {
+  await onHome(page)
   // an English book has its spine on the other side, and its circle with it
   await page.goto('./')
   await page.getByRole('button', { name: 'أضف كتابًا' }).click()
@@ -342,7 +324,7 @@ test('the circles keep to their corner, and a finger can hit each delete button 
   for (const width of [320, 390, 1366]) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('./')
-    await expect(page.getByRole('heading', { name: 'كتب مجانية' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'من المكتبات' })).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     const cards = await page.locator('.book').evaluateAll((all) =>
       all.map((card) => {
@@ -404,7 +386,7 @@ test('a title that is one long word wraps, and does not widen the library', asyn
 })
 
 test('the text sheet is short, keeps the page in view, and opens the rest under "المزيد"', async ({ page }) => {
-  await page.goto('./read/kalila')
+  await page.goto('./read/money-and-time')
   await expect(chap(page)).toBeVisible()
   await page.mouse.click(195, 420)
   await page.getByRole('button', { name: 'إعدادات النص والصفحة' }).click()

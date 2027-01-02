@@ -78,8 +78,8 @@ test('the keyboard reaches what goes with a report before anything is written', 
 
 test('the error screen offers to report the problem', async ({ page }) => {
   await page.route('**/assets/ReaderPage-*.js', (route) => route.abort())
-  await page.goto('./read/kalila')
+  await page.goto('./read/money-and-time')
   await page.getByRole('button', { name: 'أبلغ عن مشكلة' }).click()
   await page.getByText('اعرض ما سيُرفق').click()
-  await expect(page.locator('.feedback-form dl')).toContainText('/read/kalila')
+  await expect(page.locator('.feedback-form dl')).toContainText('/read/money-and-time')
 })

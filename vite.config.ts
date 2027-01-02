@@ -119,7 +119,7 @@ export default defineConfig({
         id: base,
         name: 'صفحة',
         short_name: 'صفحة',
-        description: 'اقرأ كتب التراث العربي المجانية، وأضف كتبك بصيغة EPUB أو PDF أو Markdown واقرأها كأنها كتاب مطبوع.',
+        description: 'اقرأ كتبًا مجانية في المال والمحاسبة، وأضف كتبك بصيغة EPUB أو PDF أو Markdown واقرأها كأنها كتاب مطبوع.',
         lang: 'ar',
         dir: 'rtl',
         start_url: base,

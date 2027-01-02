@@ -1,7 +1,7 @@
 // Libraries: the ready-made ones, and those the reader makes.
 import { expect, test, type Page } from '@playwright/test'
 import { READY_LIBRARIES } from '../src/books/libraries'
-import { chap } from './reader'
+import { chap, onHome } from './reader'
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
 const tab = (page: Page, name: string) => page.getByRole('tab', { name })
@@ -16,33 +16,52 @@ async function make(page: Page, name: string, books: string[]) {
   await expect(heading(page, name)).toBeVisible()
 }
 
-test('a book deleted from the home page is added to it again from a ready-made library', async ({ page }) => {
+test('the home page has no books until they are added to it from a library', async ({ page }) => {
   await page.goto('./')
-  for (const title of ['المعلّقات', 'من شعر المتنبي']) {
-    await page.getByRole('button', { name: `حذف «${title}»` }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'احذف الكتاب' }).click()
-    await expect(book(page, title)).toHaveCount(0)
-  }
-  await tab(page, 'المكتبات').click()
-  const poetry = READY_LIBRARIES.find((l) => l.name === 'ديوان العرب')!.books.length
-  await page.getByRole('link', { name: 'ديوان العرب' }).click()
-  await expect(heading(page, 'ديوان العرب')).toBeVisible()
-  await expect(page.getByRole('listitem')).toHaveCount(poetry)
+  await expect(page.getByText('لا كتب هنا بعد')).toBeVisible()
+  await expect(page.locator('.book, .hero')).toHaveCount(0)
+  await page.getByRole('button', { name: 'تصفّح المكتبات' }).click()
+  await expect(tab(page, 'المكتبات')).toHaveAttribute('aria-selected', 'true')
+  const { name, books } = READY_LIBRARIES[0]
+  await page.getByRole('link', { name }).click()
+  await expect(heading(page, name)).toBeVisible()
+  await expect(page.getByRole('listitem')).toHaveCount(books.length)
   // the ready-made ones can't be changed
   await expect(page.getByRole('button', { name: 'احذف المكتبة' })).toHaveCount(0)
 
-  await expect(page.getByText('في الرئيسية', { exact: true })).toHaveCount(poetry - 2)
-  await page.getByRole('button', { name: 'أضف «المعلّقات» إلى الرئيسية' }).click()
-  await expect(page.getByText('في الرئيسية', { exact: true })).toHaveCount(poetry - 1)
+  // reading one does not put it there
+  await book(page, 'المال والوقت').click()
+  await expect(chap(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  const there = page.getByText('في الرئيسية', { exact: true })
+  await expect(heading(page, name)).toBeVisible()
+  await expect(there).toHaveCount(0)
+  await page.getByRole('button', { name: 'أضف «المال والوقت» إلى الرئيسية' }).click()
+  await expect(there).toHaveCount(1)
 
   // back is the list of libraries, then its first tab the home page
   await page.getByRole('button', { name: 'رجوع إلى المكتبات' }).click()
   await expect(tab(page, 'المكتبات')).toHaveAttribute('aria-selected', 'true')
   await tab(page, 'الكتب').click()
-  await expect(book(page, 'المعلّقات')).toBeVisible()
-  await expect(book(page, 'من شعر المتنبي')).toHaveCount(0)
+  await expect(book(page, 'المال والوقت')).toBeVisible()
+  await expect(page.locator('.book')).toHaveCount(1)
   // the address keeps its last slash: without it a reload is outside the service worker's scope
   await expect(page).toHaveURL(/\/safha\/$/)
+
+  // all of a library at once, kept after a reload
+  await page.goto(`./libraries/${READY_LIBRARIES[0].id}`)
+  await page.getByRole('button', { name: 'أضفها كلها إلى الرئيسية' }).click()
+  await expect(there).toHaveCount(books.length)
+  await page.goto('./')
+  await expect(page.locator('.book')).toHaveCount(books.length)
+})
+
+test('a book that is no longer in the app says so, and the home page does without it', async ({ page }) => {
+  await onHome(page, 'kalila', 'money-and-time')
+  await page.goto('./')
+  await expect(page.locator('.book')).toHaveCount(1)
+  await page.goto('./read/kalila')
+  await expect(page.getByRole('heading', { name: 'لم نجد هذا الكتاب' })).toBeVisible()
 })
 
 test('a library can be made, read from, changed and deleted, and its books stay', async ({ page }) => {
@@ -58,12 +77,12 @@ test('a library can be made, read from, changed and deleted, and its books stay'
   await expect(page.getByRole('alert')).toHaveText('اكتب اسمًا للمكتبة.')
   await page.keyboard.press('Escape')
 
-  await make(page, 'قراءات الصيف', ['عادات صغيرة للقراءة', 'كليلة ودمنة'])
+  await make(page, 'قراءات الصيف', ['عادات صغيرة للقراءة', 'المال والوقت'])
   await page.reload()
   await expect(page.getByRole('listitem')).toHaveCount(2)
 
   // a book opened from it comes back to it
-  await book(page, 'كليلة ودمنة').click()
+  await book(page, 'المال والوقت').click()
   await expect(chap(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(heading(page, 'قراءات الصيف')).toBeVisible()
@@ -71,12 +90,12 @@ test('a library can be made, read from, changed and deleted, and its books stay'
   await page.getByRole('button', { name: 'عدّل الاسم والكتب' }).click()
   const sheet = page.getByRole('dialog', { name: 'تعديل المكتبة' })
   await sheet.getByLabel('اسم المكتبة').fill('قراءات الشتاء')
-  await sheet.getByRole('checkbox', { name: 'كليلة ودمنة' }).uncheck()
-  await sheet.getByRole('checkbox', { name: 'المعلّقات' }).check()
+  await sheet.getByRole('checkbox', { name: 'المال والوقت' }).uncheck()
+  await sheet.getByRole('checkbox', { name: 'ما وراء الأرقام' }).check()
   await sheet.getByRole('button', { name: 'احفظ' }).click()
   await expect(heading(page, 'قراءات الشتاء')).toBeVisible()
-  await expect(book(page, 'كليلة ودمنة')).toHaveCount(0)
-  await expect(book(page, 'المعلّقات')).toBeVisible()
+  await expect(book(page, 'المال والوقت')).toHaveCount(0)
+  await expect(book(page, 'ما وراء الأرقام')).toBeVisible()
 
   const remove = async () => {
     await page.getByRole('button', { name: 'احذف المكتبة' }).click()
@@ -94,7 +113,7 @@ test('a library can be made, read from, changed and deleted, and its books stay'
   await expect(card).toHaveCount(0)
   await tab(page, 'الكتب').click()
   await expect(book(page, 'عادات صغيرة للقراءة')).toBeVisible()
-  await expect(book(page, 'المعلّقات')).toBeVisible()
+  await expect(page.locator('.book')).toHaveCount(1)
 })
 
 test('a deleted book leaves its library until it is put back', async ({ page }) => {
@@ -103,7 +122,7 @@ test('a deleted book leaves its library until it is put back', async ({ page }) 
   await page.getByRole('button', { name: 'جرّب ملف Markdown تجريبيًّا' }).click()
   await expect(chap(page)).toBeVisible()
   await page.goto('./?view=libraries')
-  await make(page, 'الصيف', ['عادات صغيرة للقراءة', 'كليلة ودمنة'])
+  await make(page, 'الصيف', ['عادات صغيرة للقراءة', 'المال والوقت'])
   await page.goto('./')
   await page.getByRole('button', { name: 'حذف «عادات صغيرة للقراءة»' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'احذف الكتاب' }).click()

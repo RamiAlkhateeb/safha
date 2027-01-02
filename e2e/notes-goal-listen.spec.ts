@@ -1,21 +1,10 @@
 // Notes on highlights, quotes as pictures, the reading goal, and reading aloud (with a voice made up for the tests).
 import { expect, test, type Page } from '@playwright/test'
-import { chap, settled } from './reader'
-
-async function select(page: Page) {
-  await expect(page.locator('.bayt').first()).toBeVisible()
-  await settled(page)
-  await page.evaluate(() => {
-    const r = document.createRange()
-    r.selectNodeContents(document.querySelector('.bayt .sadr')!)
-    getSelection()!.removeAllRanges()
-    getSelection()!.addRange(r)
-  })
-}
+import { chap, selectQuote, settled } from './reader'
 
 test('a note is written on selected text, kept, shown with it and removed', async ({ page }) => {
-  await page.goto('./read/mutanabbi')
-  await select(page)
+  await page.goto('./read/money-and-time')
+  await selectQuote(page)
   await page.getByRole('button', { name: 'اكتب ملاحظة' }).click()
   const note = page.getByLabel('ملاحظتك')
   await expect(note).toBeFocused()
@@ -26,7 +15,7 @@ test('a note is written on selected text, kept, shown with it and removed', asyn
   await page.goto('./?view=highlights')
   await expect(page.locator('.hl-note')).toHaveText('من أجمل المطالع')
 
-  await page.goto('./read/mutanabbi')
+  await page.goto('./read/money-and-time')
   await page.locator('.flow mark.noted').click()
   await note.fill('')
   await page.keyboard.press('Escape')
@@ -35,8 +24,8 @@ test('a note is written on selected text, kept, shown with it and removed', asyn
 })
 
 test('a quote becomes a picture that can be saved, from the page and from the list', async ({ page }) => {
-  await page.goto('./read/mutanabbi')
-  await select(page)
+  await page.goto('./read/money-and-time')
+  await selectQuote(page)
   await page.getByRole('button', { name: 'شارك صورة' }).click()
   const sheet = page.getByRole('dialog', { name: 'الاقتباس صورة' })
   const picture = sheet.getByRole('img')
@@ -52,7 +41,7 @@ test('a quote becomes a picture that can be saved, from the page and from the li
   expect(download.suggestedFilename()).toBe('safha-quote.png')
   await page.keyboard.press('Escape')
 
-  await select(page)
+  await selectQuote(page)
   await page.getByRole('button', { name: 'تمييز بالأخضر' }).click()
   await page.goto('./?view=highlights')
   await page.getByRole('button', { name: 'شارك صورة' }).click()
@@ -64,7 +53,7 @@ test('reading time counts toward the goal and the days in a row', async ({ page 
   await page.goto('./')
   // a first visit is for the books
   await expect(page.locator('.goal')).toHaveCount(0)
-  await page.goto('./read/kalila')
+  await page.goto('./read/money-and-time')
   await expect(chap(page)).toBeVisible()
   // a page turned each minute; the phone put down after that counts for three minutes, not for an hour
   for (let i = 0; i < 4; i++) {
@@ -130,7 +119,7 @@ async function listen(page: Page) {
 
 test('a book is read aloud: pages turn with it, it pauses, follows the reader and goes on into the next chapter', async ({ page }) => {
   await fakeVoice(page)
-  await page.goto('./read/kalila')
+  await page.goto('./read/money-and-time')
   const first = (await chap(page).textContent())!
   await listen(page)
   await expect.poll(() => spoken(page)).toEqual([first.trim()])
@@ -167,7 +156,7 @@ test('a book is read aloud: pages turn with it, it pauses, follows the reader an
 
 test('without an Arabic voice on the device it says so', async ({ page }) => {
   await fakeVoice(page, 'en-US')
-  await page.goto('./read/kalila')
+  await page.goto('./read/money-and-time')
   await listen(page)
   await expect(page.getByText('لا يوجد على هذا الجهاز صوت')).toBeVisible()
   expect(await spoken(page)).toEqual([])

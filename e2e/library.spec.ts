@@ -1,7 +1,7 @@
 // The library when things go less smoothly: books deleted, added twice, storage or files out of reach, and the ways
 // in and out of a book.
 import { expect, test, type Page } from '@playwright/test'
-import { chap } from './reader'
+import { chap, onHome } from './reader'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -117,7 +117,7 @@ test('a deleted book is erased when asked twice, or after 30 days', async ({ pag
   await expect(deletedLink(page)).toBeVisible()
   await page.clock.setFixedTime(Date.now() + 31 * DAY)
   await page.goto('./')
-  await expect(page.getByRole('heading', { name: 'كتب مجانية' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'من المكتبات' })).toBeVisible()
   await expect(deletedLink(page)).toHaveCount(0)
   await expect.poll(kept).toBe(0)
   await expect.poll(marks).toBe(0)
@@ -152,8 +152,9 @@ test('a file added again opens the book already here, or brings it back if it wa
 })
 
 test('leaving a book goes back to the library, and Back does not open the book again', async ({ page }) => {
+  await onHome(page, 'money-and-time')
   await page.goto('./')
-  const library = page.getByRole('heading', { name: 'كتب مجانية' })
+  const library = page.getByRole('heading', { name: 'من المكتبات' })
   const entries = () => page.evaluate(() => history.length)
   await expect(library).toBeVisible()
   const before = await entries()
@@ -170,7 +171,7 @@ test('leaving a book goes back to the library, and Back does not open the book a
   await expect(library).toBeVisible()
 
   // opened from a link, with no library behind it: the library takes the book's place
-  await page.goto('./read/kalila')
+  await page.goto('./read/money-and-time')
   await expect(chap(page)).toBeVisible()
   const direct = await entries()
   await page.keyboard.press('Escape')
@@ -182,7 +183,8 @@ test.describe('without the service worker', () => {
   test.use({ serviceWorkers: 'block' })
 
   test('a book whose files do not load says so in Arabic, and can be tried again', async ({ page }) => {
-    for (const files of [/assets\/ReaderPage-.*\.js/, /assets\/investing-.*\.js/]) {
+    await onHome(page, 'money-and-time')
+    for (const files of [/assets\/ReaderPage-.*\.js/, /assets\/money-and-time-.*\.js/]) {
       await page.route(files, (r) => r.abort())
       await page.goto('./')
       await page.locator('.hero .go').click()
@@ -197,6 +199,7 @@ test.describe('without the service worker', () => {
 })
 
 test('added books that cannot be read are not shown as an empty library', async ({ page }) => {
+  await onHome(page, 'money-and-time')
   await page.goto('./')
   await add(page, 'كتاب أول')
   await page.addInitScript(() => {
@@ -210,7 +213,7 @@ test('added books that cannot be read are not shown as an empty library', async 
   const alert = page.getByRole('alert')
   await expect(alert).toContainText('تعذّر الوصول إلى الكتب التي أضفتها')
   // the free books are still there to read
-  await expect(card(page, 'كليلة ودمنة')).toBeVisible()
+  await expect(card(page, 'المال والوقت')).toBeVisible()
   await alert.getByRole('button', { name: 'حاول مرة أخرى' }).click()
   await expect(page.getByRole('status')).toContainText('ما زال')
 

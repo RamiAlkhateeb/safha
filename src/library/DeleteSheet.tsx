@@ -1,23 +1,24 @@
-// Asks before a book is deleted. The sheet says how it can be put back: an added book waits in the deleted books for a
-// while (RecentlyDeletedSheet), a free one can be put back at any time.
+// Asks before a book is taken away. The sheet says how it can be put back: an added book waits in the deleted books for a
+// while (RecentlyDeletedSheet); a free one only leaves the home page, and stays in its libraries.
 import { KEEP_DAYS, days } from '../domain/deleted'
 import type { BookMeta } from '../domain/types'
 import { ConfirmSheet } from './ConfirmSheet'
 
 export function DeleteSheet({ book, onDelete, onClose }: { book: BookMeta; onDelete: () => void; onClose: () => void }) {
+  const free = book.source === 'seed'
   return (
     <ConfirmSheet
       title={
         <>
-          حذف «<bdi>{book.title}</bdi>»؟
+          {free ? 'إزالة' : 'حذف'} «<bdi>{book.title}</bdi>»{free && ' من الرئيسية'}؟
         </>
       }
-      action="احذف الكتاب"
+      action={free ? 'أزل الكتاب' : 'احذف الكتاب'}
       onConfirm={onDelete}
       onClose={onClose}
     >
-      {book.source === 'seed' ? (
-        'سيختفي الكتاب من مكتبتك. ويمكنك إعادته متى شئت من «أعد الكتب المجانية المحذوفة»، ومعه موضع قراءتك وتمييزاتك وعلاماتك فيه.'
+      {free ? (
+        'يبقى الكتاب في «المكتبات»، ومعه موضع قراءتك وتمييزاتك وعلاماتك فيه. ويمكنك أن تعيده إلى الرئيسية متى شئت.'
       ) : (
         <>
           سيبقى الكتاب في «المحذوفة مؤخرًا» {days(KEEP_DAYS)}، ومعه موضع قراءتك وتمييزاتك وعلاماتك فيه، ثم يُمحى من هذا الجهاز.

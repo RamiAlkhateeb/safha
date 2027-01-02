@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SEEDS } from '../src/books/seeds'
 import { authError, deleteConfirmed, isEmail, passwordOk } from '../src/domain/auth'
 import { isAdded, mergeItems, mergePositions, mergeReading, same } from '../src/domain/sync'
 import type { Position } from '../src/domain/types'
@@ -44,7 +45,7 @@ describe('this device and the account become one', () => {
 
   it('tells added books from those of the app', () => {
     expect(isAdded(`u${Date.now().toString(36)}ab12`)).toBe(true)
-    for (const id of ['investing', 'kalila', 'muqaddima', 'muallaqat', 'mutanabbi', 'shawqi']) expect(isAdded(id)).toBe(false)
+    for (const { id } of SEEDS) expect(isAdded(id)).toBe(false)
   })
 })
 

@@ -1,14 +1,14 @@
 # Safha (صفحة)
 
-A book reader for the phone, in Arabic. It opens with a small shelf of free classical Arabic books, and lets you add your own EPUB, PDF or Markdown file and read it page by page, like an e-reader.
+A book reader for the phone, in Arabic. It has free books on money and accounting, and lets you add your own EPUB, PDF or Markdown file and read it page by page, like an e-reader.
 
 No account is needed: books you add, your place in each book, your highlights and bookmarks stay in your browser (IndexedDB and localStorage). It installs on the home screen like an app and, after one visit, works without a connection.
 
 ## What it does
 
-- **Samples**: the first chapters of a book that is sold, free to read; its last page, its contents and the library lead to the full book in the shop. The first is *أساسيات الاستثمار* (chapters 1 and 2 of 6), at `/safha/read/investing`.
-- **Library**: the samples, the free books, the books you added, and a "continue reading" band for the last book you opened. A circle on the corner of each cover fills as the book is read, and is a tick once it is finished. A second tab lists every highlight across books. The bin under a book deletes it, after asking: an added book waits under "المحذوفة مؤخرًا" for 30 days, where it can be put back with its place and highlights or erased at once; a free book only leaves the shelf, and "أعد الكتب المجانية المحذوفة" puts it back as it was.
-- **Libraries**: the "المكتبات" tab groups books like the collections of an e-reader. Some are ready-made (Arabic poetry, wisdom, money); you can make your own from any of the books, rename it, change its books and delete it (the books stay). From a library, a free book that is not on the home page is added to it with a tap.
+- **Samples**: the first chapters of a book that is sold, free to read; its last page, its contents and the library lead to the full book in the shop. One is *المال والوقت* (chapter 1 of 7), at `/safha/read/money-and-time`.
+- **Library**: the home page holds the books you added and the free books you put there from the libraries (none at first), with a "continue reading" band for the one you read last. A circle on the corner of each cover fills as the book is read, and is a tick once it is finished. A second tab lists every highlight across books. The bin under a book deletes it, after asking: an added book waits under "المحذوفة مؤخرًا" for 30 days, where it can be put back with its place and highlights or erased at once; a free book only leaves the home page, and stays in its library as it was.
+- **Libraries**: the "المكتبات" tab groups books like the collections of an e-reader. The ready-made ones (money, accounting) hold all the free books; you can make your own from any of the books, rename it, change its books and delete it (the books stay). A free book is read from a library, or added to the home page with a tap.
 - **Reader**: real pages (CSS columns), turned by a tap on the page edge, a swipe, or the arrow keys, the Arabic way (the next page is to the left). Two pages side by side on a wide screen. A scroll mode is in the text settings.
 - **Text settings**: a short sheet that keeps the page in view and changes it as you tap: size, three Arabic typefaces (Noto Naskh, Amiri, IBM Plex Sans Arabic), paper colour (white, ivory, grey, black). Line spacing, margins, page turns or scrolling and justification are under "المزيد", or a drag up on the sheet.
 - **Your place**: saved as a character offset in the chapter, not a page number, so it holds when you change the size or turn the phone.
@@ -39,7 +39,7 @@ A file you added before opens the book it made, not a second copy.
 
 ## The free books
 
-`src/books/`: one Markdown file per book, listed in `src/books/seeds.ts` (title, author, cover colours, blurb). **The current texts are short selections typed for development and must be checked against reliable editions** (for example Arabic Wikisource or Hindawi's free editions) before release, or replaced with the full texts. The samples are the exception: they are the owner's own books, their pictures are in `src/books/<id>/`, and only their free chapters may be here, because this repository is public. The shop's address is `SHOP` in `seeds.ts`. To add a book, type `/publish-book <file>` in Claude Code, which prepares it, shows it and asks before publishing; or by hand: drop a `.md` file there, add its entry to `SEEDS` and to a library in `libraries.ts`, and run `node scripts/check-book.mjs <id>`. To change a published book, type `/edit-book <book and change>`.
+`src/books/`: one Markdown file per book, listed in `src/books/seeds.ts` (title, author, cover colours, blurb). They are the owner's own books: some whole, with a PDF to take away, and some samples of books that are sold. Their pictures are in `src/books/<id>/`, and only the free chapters of a sample may be here, because this repository is public. The shop's address is `SHOP` in `seeds.ts`. To add a book, type `/publish-book <file>` in Claude Code, which prepares it, shows it and asks before publishing; or by hand: drop a `.md` file there, add its entry to `SEEDS` and to a library in `libraries.ts`, and run `node scripts/check-book.mjs <id>`. To change a published book, type `/edit-book <book and change>`.
 
 ## Commands
 
