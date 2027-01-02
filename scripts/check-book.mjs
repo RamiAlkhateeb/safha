@@ -2,8 +2,6 @@
 // It reads src/books/<id>.md the way the app does, lists its chapters, and looks for what usually goes wrong when a text
 // is taken out of a PDF or a web page. An error must be mended; a warning is for someone to look at. Exits 1 on errors.
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { JSDOM } from 'jsdom'
-import { createServer } from 'vite'
 
 const id = process.argv[2]
 if (!id) {
@@ -21,20 +19,11 @@ if (!existsSync(file)) {
   process.exit(1)
 }
 
-// the importers need a page's DOM
-const { window } = new JSDOM('')
-for (const name of ['window', 'document', 'DOMParser', 'Node', 'Element', 'HTMLElement']) globalThis[name] = name === 'window' ? window : window[name]
-const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } })
-const load = (path) => vite.ssrLoadModule(path)
-const [{ SEEDS }, { READY_LIBRARIES }, { parseMarkdown }, { isRTL }] = await Promise.all(
-  ['/src/books/seeds.ts', '/src/books/libraries.ts', '/src/import/markdown.ts', '/src/domain/text.ts'].map(load),
-)
-await vite.close()
-
+const { document, SEEDS, READY_LIBRARIES, parseMarkdown, isRTL } = await import('./book-app.mjs')
 const source = readFileSync(file, 'utf8')
 const meta = SEEDS.find((b) => b.id === id)
 const { chapters } = parseMarkdown(source)
-const page = window.document.createElement('div')
+const page = document.createElement('div')
 page.innerHTML = chapters.map((c) => c.html).join('\n')
 const text = page.textContent
 

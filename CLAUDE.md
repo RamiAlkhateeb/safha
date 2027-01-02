@@ -6,6 +6,7 @@ A phone-first book reader, Arabic only. Vite + React 19 + TypeScript. Everything
 - `npm run dev`, `npm run build` (`tsc -b && vite build`), `npm run lint` (oxlint), `npm test` (vitest, `tests/`), `npm run test:e2e` (Playwright, `e2e/`, against a production build under `/safha/`; pass `--trace off` unless debugging).
 - `node scripts/icons.mjs` cuts the logo (`src/components/logo.webp`), the favicon and the home-screen icons (`public/`) out of `design/logo.jpg` (after that picture changes); `node scripts/share.mjs` redraws the picture shown for a link to a sample (`public/share/<id>.png`, after its name, colours or free chapters change).
 - `/publish-book <file>` (`.claude/skills/publish-book/`) adds a free book for every reader: only its owner starts it, and nothing is pushed before they say yes to what they saw. `node scripts/check-book.mjs <id>` checks a free book's text, entry and pictures.
+- `/edit-book <book and change>` (`.claude/skills/edit-book/`) changes a published one, in the same way. `node scripts/book-changes.mjs <id>` says which readers' marks the edit moves: they are letter offsets, so text added early in a chapter, or a chapter put before others, shifts all that follow.
 
 ## Product rules
 - **Arabic only.** Every string on screen is Arabic, written directly in the components (no i18n layer). `<html lang="ar" dir="rtl">`. Use logical CSS properties (`inline-start`, `margin-inline`, …), never left/right, except where a page turn is physically left or right.
